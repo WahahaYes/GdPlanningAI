@@ -11,10 +11,10 @@ fresh, and copies its subfolder into the project addons directory.
 """
 
 import json
-import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 
 def strip_jsonc(text: str) -> str:
@@ -49,11 +49,10 @@ def strip_jsonc(text: str) -> str:
     return "".join(out)
 
 
-def main(project_dir: str) -> None:
+def main(project_dir: Path) -> None:
     """Clone every remote addon pin into the project addons directory."""
-    config_path = os.path.join(project_dir, "addons.jsonc")
-    with open(config_path, encoding="utf-8") as f:
-        config = json.loads(strip_jsonc(f.read()))
+    text = (project_dir / "addons.jsonc").read_text(encoding="utf-8")
+    config = json.loads(strip_jsonc(text))
     path = config.get("path", "addons")
     cache = config.get("cache", ".addons")
     for name, spec in config["addons"].items():
@@ -63,20 +62,20 @@ def main(project_dir: str) -> None:
         url = spec["url"]
         checkout = spec.get("checkout", "main")
         subfolder = spec.get("subfolder", "/").lstrip("/")
-        clone_dir = os.path.join(project_dir, cache, name)
+        clone_dir = project_dir / cache / name
         shutil.rmtree(clone_dir, ignore_errors=True)
         subprocess.run(
-            ["git", "clone", "--depth", "1", "--branch", checkout, url, clone_dir],
+            ["git", "clone", "--depth", "1", "--branch", checkout, url, str(clone_dir)],
             check=True,
         )
-        target = os.path.join(project_dir, path, name)
+        target = project_dir / path / name
         shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(os.path.join(clone_dir, subfolder), target)
+        shutil.copytree(clone_dir / subfolder, target)
         print(f"install-addons: {name}@{checkout} -> {target}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        main(sys.argv[1])
+        main(Path(sys.argv[1]))
     else:
-        main(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        main(Path(__file__).resolve().parent.parent)
