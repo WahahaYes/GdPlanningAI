@@ -59,6 +59,7 @@ def validate_mmd(path: Path, errors: list[str]) -> str | None:
 
 
 def section_pattern(title: str) -> re.Pattern[str]:
+    """The mermaid block under the "## <title>" heading of ARCHITECTURE.md."""
     return re.compile(
         r"(## " + re.escape(title) + r".*?\n```mermaid\n).*?\n(```)",
         re.DOTALL,
@@ -83,7 +84,28 @@ def embed_sections(
     return arch, drifts
 
 
+def fail(errors: list[str]) -> int:
+    """Print each error and their count; 1."""
+    for problem in errors:
+        print(f"error: {problem}")
+    print(f"generate_docs: {len(errors)} error(s).", file=sys.stderr)
+    return 1
+
+
+def load_diagrams(errors: list[str]) -> dict[str, str]:
+    """Each valid .mmd body by file name; problems are added to errors."""
+    diagrams: dict[str, str] = {}
+    for filename in SECTIONS.values():
+        body = validate_mmd(GENERATED / filename, errors)
+        if body is not None:
+            diagrams[filename] = body
+    if len(diagrams) != len(SECTIONS) and not errors:
+        errors.append("a diagram failed validation")
+    return diagrams
+
+
 def main() -> int:
+    """Embed the diagrams in ARCHITECTURE.md, or with --check report drift; the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--check",
@@ -93,31 +115,16 @@ def main() -> int:
     check = parser.parse_args().check
 
     errors: list[str] = []
-    diagrams: dict[str, str] = {}
-    for filename in SECTIONS.values():
-        body = validate_mmd(GENERATED / filename, errors)
-        if body is not None:
-            diagrams[filename] = body
-    if errors or len(diagrams) != len(SECTIONS):
-        if len(diagrams) != len(SECTIONS) and not errors:
-            errors.append("a diagram failed validation")
-        for problem in errors:
-            print(f"error: {problem}")
-        print(f"generate_docs: {len(errors)} error(s).", file=sys.stderr)
-        return 1
-
+    diagrams = load_diagrams(errors)
+    if errors:
+        return fail(errors)
     try:
         arch = ARCH.read_text(encoding="utf-8")
     except OSError as exc:
-        print(f"error: {ARCH} unreadable: {exc}")
-        print("generate_docs: 1 error(s).", file=sys.stderr)
-        return 1
+        return fail([f"{ARCH} unreadable: {exc}"])
     updated, drifts = embed_sections(arch, diagrams, errors)
     if errors:
-        for problem in errors:
-            print(f"error: {problem}")
-        print(f"generate_docs: {len(errors)} error(s).", file=sys.stderr)
-        return 1
+        return fail(errors)
 
     if check and drifts:
         for drift in drifts:
@@ -126,7 +133,6 @@ def main() -> int:
         return 1
     if updated != arch:
         ARCH.write_text(updated, encoding="utf-8")
-    if updated != arch:
         print("generate_docs: rewrote drifted file(s).", file=sys.stderr)
     else:
         print("generate_docs: docs and generated sources agree.", file=sys.stderr)

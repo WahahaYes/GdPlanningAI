@@ -69,6 +69,7 @@ func _assign_home_campfires(agents: Array[Node3D]) -> void:
 		if campfire != null:
 			campfires.append(campfire)
 	for i in agents.size():
+		@warning_ignore("integer_division")
 		var home: int = i / agents_per_campfire
 		if home >= campfires.size():
 			return

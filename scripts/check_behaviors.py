@@ -60,6 +60,7 @@ def holds_tests(path: str) -> bool:
 
 
 def main() -> int:
+    """Print each disagreement between docs/BEHAVIORS.md and the tests; the exit code."""
     tracked = git_tracked_files()
     catalog = CATALOG.read_text(encoding="utf-8")
     slugs = set(RE_SLUG.findall(catalog))

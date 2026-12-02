@@ -26,12 +26,19 @@ when stale.
 import argparse
 import re
 import sys
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / "addons" / "GdPlanningAI"
 RUST_SRC = ADDON / "rust" / "src"
 OUT = ROOT / "docs" / "API.md"
+
+# (member line, member is internal) pairs, and (name, class is internal, members).
+Members = list[tuple[str, bool]]
+ClassEntry = tuple[str, bool, Members]
+RUST_FIELD = re.compile(r"(?:pub\s+)?(\w+):\s*(.+?),?$")
 
 PREAMBLE = """# API
 
@@ -88,10 +95,11 @@ def tagged(doc: list[str]) -> bool:
     return any(re.match(r"(##|///)\s*@experimental\b", d.strip()) for d in doc)
 
 
-def gd_statements(lines: list[str]):
+def gd_statements(lines: list[str]) -> Iterator[tuple[str, list[str]]]:
     """Yield (statement, doc) for each top-level statement: the statement joined onto one
     line, and the ## block right above it."""
-    i, doc = 0, []
+    i = 0
+    doc: list[str] = []
     while i < len(lines):
         raw = lines[i]
         line = strip_comment(raw)
@@ -122,13 +130,13 @@ def class_doc(lines: list[str]) -> list[str]:
     return block
 
 
-def gd_class(path: Path, autoloads: dict[str, str]):
+def gd_class(path: Path, autoloads: dict[str, str]) -> ClassEntry | None:
     """(name, class is internal, [(member line, internal)]) for one script, or None when it
     defines no global class."""
     rel = path.relative_to(ADDON).as_posix()
     name = autoloads.get(rel)
     base = ""
-    members: list[tuple[str, bool]] = []
+    members: Members = []
     pending: list[str] = []
     lines = path.read_text(encoding="utf-8").splitlines()
     for stmt, doc in gd_statements(lines):
@@ -189,60 +197,88 @@ def autoload_scripts() -> dict[str, str]:
     }
 
 
-def rust_classes():
+@dataclass
+class RustScan:
+    """Line-by-line state while rust_classes reads one .rs file."""
+
+    lines: list[str]
+    classes: dict[str, Members]
+    internal: dict[str, bool]
+    base: str = ""
+    current: str | None = None
+    impl: str | None = None
+    attrs: list[str] = field(default_factory=list)
+    doc: list[str] = field(default_factory=list)
+    class_tag: bool = False
+
+    def feed(self, i: int, line: str) -> None:
+        """Take line i (stripped) of the file."""
+        if line.startswith("///"):
+            self.doc.append(line)
+            return
+        if not self.class_header(line):
+            self.statement(i, line)
+        if not line.startswith("#["):
+            self.doc = []
+
+    def class_header(self, line: str) -> bool:
+        """Take a #[class(base = ...)] attribute or the struct after it; False otherwise."""
+        if m := re.match(r"#\[class\(.*base\s*=\s*(\w+)", line):
+            self.base = m[1]
+            self.class_tag = self.class_tag or tagged(self.doc)
+            return True
+        if m := re.match(r"pub struct (\w+)", line):
+            if self.base:
+                self.current = m[1]
+                self.classes[self.current] = [(f"extends {self.base}", False)]
+                self.internal[self.current] = self.class_tag
+            self.base, self.class_tag = "", False
+            return True
+        return False
+
+    def statement(self, i: int, line: str) -> None:
+        """Take any other line: struct end, impl block, attribute, field or method."""
+        if self.current and line == "}":
+            self.current = None
+        elif m := re.match(r"impl (\w+) \{", line):
+            self.impl = m[1] if m[1] in self.classes else None
+        elif line.startswith("#["):
+            self.attrs.append(line)
+        elif self.current and self.attrs and (m := RUST_FIELD.match(line)):
+            if "#[export]" in self.attrs or "#[var]" in self.attrs:
+                self.classes[self.current].append(
+                    (f"@export var {m[1]}: {m[2]}", tagged(self.doc))
+                )
+            self.attrs = []
+        elif self.impl and "#[func]" in self.attrs and re.match(r"(pub\s+)?fn ", line):
+            self.classes[self.impl].append((self.signature(i), tagged(self.doc)))
+            self.attrs = []
+        elif line:
+            self.attrs = []
+
+    def signature(self, i: int) -> str:
+        """The #[func] signature starting at line i, joined and shown as GDScript sees it."""
+        parts = [self.lines[i].strip()]
+        j = i
+        while "{" not in parts[-1] and j + 1 < len(self.lines):
+            j += 1
+            parts.append(self.lines[j].strip())
+        sig = squash(parts).split("{")[0].strip()
+        sig = re.sub(r"^pub\s+", "", sig)
+        sig = re.sub(r"\(&(mut )?self,?\s*", "(", sig)
+        return re.sub(r"\b(?:crate|\w+)::(?:\w+::)*(\w+)", r"\1", sig)
+
+
+def rust_classes() -> list[ClassEntry]:
     """(name, class is internal, [(member line, internal)]) for each GodotClass in the crate,
     with its #[export] fields and #[func] methods."""
-    classes: dict[str, list[tuple[str, bool]]] = {}
+    classes: dict[str, Members] = {}
     internal: dict[str, bool] = {}
     for path in sorted(RUST_SRC.rglob("*.rs")):
         lines = path.read_text(encoding="utf-8").splitlines()
-        base, current, impl, attrs, doc, class_tag = "", None, None, [], [], False
+        scan = RustScan(lines, classes, internal)
         for i, raw in enumerate(lines):
-            line = raw.strip()
-            if line.startswith("///"):
-                doc.append(line)
-                continue
-            if m := re.match(r"#\[class\(.*base\s*=\s*(\w+)", line):
-                base = m[1]
-                class_tag = class_tag or tagged(doc)
-            elif m := re.match(r"pub struct (\w+)", line):
-                if base:
-                    current = m[1]
-                    classes[current] = [(f"extends {base}", False)]
-                    internal[current] = class_tag
-                base, class_tag = "", False
-            elif current and line == "}":
-                current = None
-            elif m := re.match(r"impl (\w+) \{", line):
-                impl = m[1] if m[1] in classes else None
-            elif line.startswith("#["):
-                attrs.append(line)
-            elif (
-                current
-                and attrs
-                and (m := re.match(r"(?:pub\s+)?(\w+):\s*(.+?),?$", line))
-            ):
-                if "#[export]" in attrs or "#[var]" in attrs:
-                    classes[current].append(
-                        (f"@export var {m[1]}: {m[2]}", tagged(doc))
-                    )
-                attrs = []
-            elif impl and "#[func]" in attrs and re.match(r"(pub\s+)?fn ", line):
-                parts = [line]
-                j = i
-                while "{" not in parts[-1] and j + 1 < len(lines):
-                    j += 1
-                    parts.append(lines[j].strip())
-                sig = squash(parts).split("{")[0].strip()
-                sig = re.sub(r"^pub\s+", "", sig)
-                sig = re.sub(r"\(&(mut )?self,?\s*", "(", sig)
-                sig = re.sub(r"\b(?:crate|\w+)::(?:\w+::)*(\w+)", r"\1", sig)
-                classes[impl].append((sig, tagged(doc)))
-                attrs = []
-            elif line:
-                attrs = []
-            if not line.startswith("#[") and not re.match(r"#\[class", line):
-                doc = []
+            scan.feed(i, raw.strip())
     return [(name, internal[name], members) for name, members in classes.items()]
 
 
@@ -253,6 +289,7 @@ def block(name: str, where: str, lang: str, lines: list[str]) -> str:
 
 
 def render() -> str:
+    """The text of docs/API.md for the code as it is."""
     autoloads = autoload_scripts()
     classes = []  # (sort key, name, where, lang, class internal, members)
     for path in sorted(ADDON.rglob("*.gd")):
@@ -295,6 +332,7 @@ def render() -> str:
 
 
 def main() -> int:
+    """Rewrite docs/API.md, or with --check report it stale; the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--check", action="store_true", help="report staleness instead of writing"

@@ -114,10 +114,10 @@ func _build_grass() -> void:
 			continue
 		if _in_clearing(p, clearings):
 			continue
-		var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(
+		var instance_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(
 			Vector3.ONE * _rng.randf_range(0.7, 1.3)
 		)
-		transforms.append(Transform3D(basis, Vector3(p.x, ground_height, p.y)))
+		transforms.append(Transform3D(instance_basis, Vector3(p.x, ground_height, p.y)))
 	var mmi: MultiMeshInstance3D = _multimesh(_grass_clump_mesh(), transforms, "Grass")
 	mmi.material_override = grass_material
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -195,9 +195,11 @@ func _place_scenes(
 				var p: Vector2 = entry[1]
 				var scale_range: Vector2 = entry[2]
 				var s: float = _rng.randf_range(scale_range.x, scale_range.y)
-				var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s)
+				var instance_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(
+					Vector3.ONE * s
+				)
 				var y: float = ground_height + (float(entry[3]) if entry.size() > 3 else 0.0)
-				transforms.append(Transform3D(basis, Vector3(p.x, y, p.y)) * offset)
+				transforms.append(Transform3D(instance_basis, Vector3(p.x, y, p.y)) * offset)
 			if transforms.is_empty():
 				continue
 			var mmi: MultiMeshInstance3D = _multimesh(

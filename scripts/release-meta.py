@@ -52,7 +52,8 @@ STALE_PATHS = [
 ]
 
 
-def plugin_version():
+def plugin_version() -> str:
+    """Return the version in plugin.cfg, or "" when it has none."""
     m = re.search(r'^version="([^"]*)"', PLUGIN_CFG.read_text(), re.MULTILINE)
     return m.group(1) if m else ""
 
@@ -67,7 +68,8 @@ VERSION_FILES = [
 ]
 
 
-def check(ver):
+def check(ver: str) -> int:
+    """Report each version file not at ver; 1 if any, else 0."""
     bad = []
     for path, pattern in VERSION_FILES:
         m = re.search(pattern, path.read_text(), re.MULTILINE)
@@ -80,7 +82,8 @@ def check(ver):
     return 1 if bad else 0
 
 
-def bump(ver):
+def bump(ver: str) -> int:
+    """Write ver into every version file; 1 if one has no version, else 0."""
     for path, pattern in VERSION_FILES:
         text, n = re.subn(
             pattern, rf"\g<1>{ver}\g<3>", path.read_text(), count=1, flags=re.MULTILINE
@@ -95,7 +98,7 @@ def bump(ver):
     return 0
 
 
-def section(text, heading):
+def section(text: str, heading: str) -> tuple[int, int, str] | None:
     """(start, end, body) of the "## <heading>" section, or None."""
     m = re.search(
         rf"^## {re.escape(heading)}(?: [^\n]*)?\n(.*?)(?=^## |\Z)",
@@ -105,7 +108,8 @@ def section(text, heading):
     return (m.start(), m.end(), m.group(1).strip()) if m else None
 
 
-def notes(ver):
+def notes(ver: str) -> int:
+    """Print the CHANGELOG section for ver; 1 when it is missing or empty."""
     found = section(CHANGELOG.read_text(), ver)
     if not found or not found[2]:
         print(f"release-meta: no CHANGELOG section for {ver}", file=sys.stderr)
@@ -114,7 +118,8 @@ def notes(ver):
     return 0
 
 
-def changelog(ver, date, notes_file=None):
+def changelog(ver: str, date: str, notes_file: str | None = None) -> int:
+    """Give CHANGELOG.md the released section for ver, as the module docstring describes."""
     text = CHANGELOG.read_text()
     head = f"## {ver} - {date}"
     mine, unreleased = section(text, ver), section(text, "Unreleased")
@@ -158,7 +163,8 @@ def changelog(ver, date, notes_file=None):
     return 0
 
 
-def stale():
+def stale() -> int:
+    """Report each released version written into addon source or docs; 1 if any."""
     versions = re.findall(r"^## (\d+\.\d+\.\d+)\b", CHANGELOG.read_text(), re.MULTILINE)
     if not versions:
         return 0

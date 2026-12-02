@@ -133,11 +133,11 @@ test-compat: ## Smoke-test the built library on the oldest supported Godot (Linu
 ##@ Formatting and linting
 
 .PHONY: necro
-necro: ## Check every file against necro.yaml: house rules (behavior catalog, README safety, Godot floor, effect specs) and the rust, rust-style, gdscript, gdscript-style and godot-arch packs (rustfmt, clippy, gdformat, gdlint, style, arch)
+necro: ## Check every file against necro.yaml: house rules (behavior catalog, README safety, Godot floor, effect specs) and the rust, rust-style, gdscript, gdscript-style, godot-arch, python and python-style packs (rustfmt, clippy, gdformat, gdlint, Godot's analyzer, ruff, ty, style, arch)
 	uv run --frozen necro
 
 .PHONY: necro-fix
-necro-fix: ## Fix what can be fixed with necro --fix (rustfmt, gdformat, GDScript spacing); reports what's left
+necro-fix: ## Fix what can be fixed with necro --fix (rustfmt, gdformat, ruff format, GDScript spacing); reports what's left
 	uv run --frozen necro --fix
 
 ##@ Checks

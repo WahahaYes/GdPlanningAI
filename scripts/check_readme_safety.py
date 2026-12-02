@@ -25,6 +25,7 @@ Exit code 0 clean, 1 on any violation, 2 on a config error.
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,6 +60,10 @@ MEDIA_EXTS = {
 
 RE_MD_LINK = re.compile(r"!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+[^)]*)?\)")
 RE_HTML_ATTR = re.compile(r"""(?:src|href)\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
+
+# (path, line, column, code, summary, why, help) and a rule's (code, summary, help).
+Hit = tuple[Path, int, int, str, str, str, str]
+RuleHit = tuple[str, str, str]
 
 RULES = {
     "readme-relative-link": {
@@ -130,6 +135,7 @@ RULES = {
 
 
 def explain(code: str) -> int:
+    """Print one rule's explanation, or every rule's for all; 2 for an unknown code."""
     if code == "all":
         for name, rule in RULES.items():
             print(f"### {name}\n\n{rule['explain']}\n")
@@ -147,41 +153,39 @@ def explain(code: str) -> int:
 
 
 def is_media(path: str) -> bool:
+    """Whether path names a media file, by its extension."""
     lower = path.lower().split("?", 1)[0].split("#", 1)[0]
     suffix = Path(lower).suffix
     return suffix in MEDIA_EXTS
 
 
 def strip_anchors(dest: str) -> str:
+    """A markdown destination without its <angle brackets> and surrounding space."""
     return dest.strip().strip("<>").strip()
 
 
-def check_text(text: str, display: Path) -> list[tuple]:
-    """Return (path, lineno, col, code, summary, why, help) hits."""
-    hits: list[tuple] = []
-    lines = text.splitlines()
+def link_dests(raw: str) -> Iterator[tuple[int, str, bool]]:
+    """(column, destination, is an image) for each markdown link and HTML src/href in a line."""
+    for m in RE_MD_LINK.finditer(raw):
+        yield m.start(1) + 1, strip_anchors(m.group(1)), m.group(0).startswith("!")
+    for m in RE_HTML_ATTR.finditer(raw):
+        yield m.start(1) + 1, m.group(1)[1:-1].strip(), True
 
-    def emit(lineno: int, col: int, code: str, summary: str, help_text: str):
+
+def check_text(text: str, display: Path) -> list[Hit]:
+    """Return (path, lineno, col, code, summary, why, help) hits."""
+    hits: list[Hit] = []
+
+    def emit(lineno: int, col: int, code: str, summary: str, help_text: str) -> None:
         hits.append(
             (display, lineno, col, code, summary, RULES[code]["why"], help_text)
         )
 
-    for i, raw in enumerate(lines):
-        lineno = i + 1
-        for m in RE_MD_LINK.finditer(raw):
-            dest = strip_anchors(m.group(1))
-            col = m.start(1) + 1
-            hit = check_dest(dest, is_image=m.group(0).startswith("!"))
-            if hit is not None:
-                code, summary, help_text = hit
-                emit(lineno, col, code, summary, help_text)
-        for m in RE_HTML_ATTR.finditer(raw):
-            dest = m.group(1)[1:-1].strip()
-            col = m.start(1) + 1
-            hit = check_dest(dest, is_image=True)
-            if hit is not None:
-                code, summary, help_text = hit
-                emit(lineno, col, code, summary, help_text)
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        for col, dest, is_image in link_dests(raw):
+            for hit in (check_dest(dest, is_image), check_exists(dest)):
+                if hit is not None:
+                    emit(lineno, col, *hit)
 
     if len(text) > MAX_CHARS:
         summary = RULES["readme-too-long"]["summary"].format(
@@ -189,28 +193,10 @@ def check_text(text: str, display: Path) -> list[tuple]:
         )
         help_text = RULES["readme-too-long"]["help"].format(MAX_CHARS=MAX_CHARS)
         emit(1, 1, "readme-too-long", summary, help_text)
-
-    # Absolute repo URLs pointing outside the tree (checked after the
-    # per-line pass so relative-link hits keep line order).
-    for i, raw in enumerate(lines):
-        lineno = i + 1
-        for m in RE_MD_LINK.finditer(raw):
-            dest = strip_anchors(m.group(1))
-            missing = check_exists(dest)
-            if missing is not None:
-                code, summary, help_text = missing
-                emit(lineno, m.start(1) + 1, code, summary, help_text)
-        for m in RE_HTML_ATTR.finditer(raw):
-            dest = m.group(1)[1:-1].strip()
-            missing = check_exists(dest)
-            if missing is not None:
-                code, summary, help_text = missing
-                emit(lineno, m.start(1) + 1, code, summary, help_text)
-
     return hits
 
 
-def check_dest(dest: str, is_image: bool):
+def check_dest(dest: str, is_image: bool) -> RuleHit | None:
     """Rule readme-relative-link, or None when the destination is fine."""
     if not dest or dest.startswith("#"):
         return None
@@ -229,7 +215,7 @@ def check_dest(dest: str, is_image: bool):
     return ("readme-relative-link", summary, help_text)
 
 
-def check_exists(dest: str):
+def check_exists(dest: str) -> RuleHit | None:
     """Rule readme-missing-file for absolute repo URLs, else None."""
     path = None
     if dest.startswith(BLOB_PREFIX):
@@ -247,7 +233,7 @@ def check_exists(dest: str):
     return ("readme-missing-file", summary, RULES["readme-missing-file"]["help"])
 
 
-def report(hits: list[tuple]) -> int:
+def report(hits: list[Hit]) -> int:
     """Print hits and return an exit code.
 
     Hits go to stdout, one necro hit-line each
@@ -276,46 +262,48 @@ def report(hits: list[tuple]) -> int:
     return 1
 
 
+def explain_arg(args: list[str]) -> int:
+    """Run --explain on the code that follows it; 2 when none does."""
+    idx = args.index("--explain")
+    if idx + 1 >= len(args):
+        print(
+            "check_readme_safety: --explain needs a code "
+            f"({', '.join(sorted(RULES))}, all)",
+            file=sys.stderr,
+        )
+        return 2
+    return explain(args[idx + 1])
+
+
+def targets(args: list[str]) -> list[Path]:
+    """The READMEs to check: the named ones, or the root README."""
+    files: list[Path] = []
+    for t in (a for a in args if not a.startswith("-")):
+        p = Path(t)
+        if not p.is_absolute():
+            p = ROOT / p
+        # The addon copy must match the root (make check-docs); the
+        # canonical text is what ships, so check it once.
+        if p.resolve() == ADDON_COPY.resolve():
+            p = CANONICAL
+        if p not in files:
+            files.append(p)
+    return files or [CANONICAL]
+
+
 def main(argv: list[str]) -> int:
+    """Check the READMEs argv names, or explain a rule; the exit code."""
     args = [a for a in argv if a != "--"]
     if "--explain" in args:
-        idx = args.index("--explain")
-        try:
-            code = args[idx + 1]
-        except IndexError:
-            print(
-                "check_readme_safety: --explain needs a code "
-                f"({', '.join(sorted(RULES))}, all)",
-                file=sys.stderr,
-            )
-            return 2
-        return explain(code)
-    targets = [a for a in args if not a.startswith("-")]
-    files: list[Path] = []
-    if targets:
-        for t in targets:
-            p = Path(t)
-            if not p.is_absolute():
-                p = ROOT / p
-            # The addon copy must match the root (make check-docs); the
-            # canonical text is what ships, so check it once.
-            if p.resolve() == ADDON_COPY.resolve():
-                p = CANONICAL
-            if p not in files:
-                files.append(p)
-    else:
-        files = [CANONICAL]
-    all_hits: list[tuple] = []
-    for path in files:
+        return explain_arg(args)
+    all_hits: list[Hit] = []
+    for path in targets(args):
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
             print(f"check_readme_safety: could not read {path}: {exc}", file=sys.stderr)
             return 2
-        try:
-            display = path.relative_to(ROOT)
-        except ValueError:
-            display = path
+        display = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
         all_hits.extend(check_text(text, display))
     return report(all_hits)
 
