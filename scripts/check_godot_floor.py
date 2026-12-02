@@ -38,12 +38,20 @@ RE_GODOT_DEP = re.compile(r"^\s*godot\s*=")
 RE_COMPAT_MIN = re.compile(r'^\s*compatibility_minimum\s*=\s*"([^"]*)"')
 
 
+def first_match(
+    lines: list[str], pattern: re.Pattern[str]
+) -> tuple[int, re.Match[str]] | None:
+    """Returns the 1-based line of the first match and the match, or None."""
+    for number, line in enumerate(lines, 1):
+        if m := pattern.search(line):
+            return number, m
+    return None
+
+
 def line_of(lines: list[str], pattern: re.Pattern[str]) -> int | None:
     """Returns the 1-based line of the first match, or None."""
-    for number, line in enumerate(lines, 1):
-        if pattern.search(line):
-            return number
-    return None
+    found = first_match(lines, pattern)
+    return found[0] if found else None
 
 
 def api_floor(text: str) -> tuple[str | None, str | None]:
@@ -64,6 +72,7 @@ def api_floor(text: str) -> tuple[str | None, str | None]:
 
 
 def main() -> int:
+    """Print where the crate's API floor and compatibility_minimum disagree; the exit code."""
     try:
         cargo_text = (ROOT / CARGO).read_text(encoding="utf-8")
         gdext_lines = (ROOT / GDEXT).read_text(encoding="utf-8").splitlines()
@@ -77,11 +86,11 @@ def main() -> int:
         dep_line = line_of(cargo_text.splitlines(), RE_GODOT_DEP)
         hits.append(f"{CARGO}{f':{dep_line}' if dep_line else ''}: {problem}")
 
-    compat_line = line_of(gdext_lines, RE_COMPAT_MIN)
-    if compat_line is None:
+    compat_found = first_match(gdext_lines, RE_COMPAT_MIN)
+    if compat_found is None:
         hits.append(f"{GDEXT}: no compatibility_minimum")
     elif version is not None:
-        compat = RE_COMPAT_MIN.match(gdext_lines[compat_line - 1]).group(1)
+        compat_line, compat = compat_found[0], compat_found[1].group(1)
         if compat != version:
             hits.append(
                 f"{GDEXT}:{compat_line}: compatibility_minimum {compat} differs "
