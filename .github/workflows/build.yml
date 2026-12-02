@@ -1,5 +1,6 @@
 # CI for the addon. Every job step is one local command (see Makefile):
 #   uv run prek run --all-files       hooks (formatters, lints, secrets)
+#                                     (after Godot, the addons and a debug library: necro's Godot rules)
 #   make docs-check                       ARCHITECTURE.md vs docs/generated drift
 #   make test-rust-coverage                 Rust tests, instrumented for coverage
 #   make godot-version                      the Godot pin (global.json)
@@ -95,6 +96,39 @@ jobs:
       - name: Rust toolchain (for necro's rust rules, from rust-toolchain.toml)
         working-directory: addons/GdPlanningAI/rust
         run: rustup toolchain install
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: addons/GdPlanningAI/rust
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # necro's gdscript/compile and gdscript/warnings load every script in the
+      # pinned Godot, so the extension's classes and the addons must be there.
+      # The godot job saves both caches.
+      - name: Godot editor cache
+        id: godot-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/godot-pinned
+          key: godot-${{ runner.os }}-${{ hashFiles('global.json') }}
+      - name: Godot (version from global.json)
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: scripts/install-godot.sh "$HOME/.cache/godot-pinned" >> "$GITHUB_PATH"
+      - name: Godot on PATH (cache hit)
+        if: steps.godot-cache.outputs.cache-hit == 'true'
+        run: echo "$HOME/.cache/godot-pinned" >> "$GITHUB_PATH"
+      - name: Addons cache
+        id: addons-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .addons
+            addons/gut
+            addons/GdTimeMachine
+          key: addons-${{ runner.os }}-${{ hashFiles('addons.jsonc') }}
+      - name: Addons (clone gut, GdTimeMachine)
+        if: steps.addons-cache.outputs.cache-hit != 'true'
+        run: uv run --no-project python scripts/install-addons.py
+      - name: Build the Rust library (debug, for the Godot rules)
+        run: make -C addons/GdPlanningAI/rust build-debug
       - name: Prek environments cache
         id: prek-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

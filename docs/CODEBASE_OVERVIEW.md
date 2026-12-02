@@ -223,7 +223,7 @@ ______________________________________________________________________
 
 ## 8. Developer tooling
 
-- **Formatting and linting**: `make necro-fix` (`necro --fix`: rustfmt, gdformat, GDScript spacing), `make necro` (house rules plus the rust, rust-style, gdscript and gdscript-style packs: rustfmt, clippy with warnings failing, and for GDScript a `:=` ban, borders, docstrings, spacing, gdformat and gdlint).
+- **Formatting and linting**: `make necro-fix` (`necro --fix`: rustfmt, gdformat, GDScript spacing), `make necro` (house rules plus the rust, rust-style, gdscript and gdscript-style packs: rustfmt, clippy with warnings failing, and for GDScript a `:=` ban, borders, docstrings, spacing, gdformat and gdlint, plus Godot's own compile errors and the warnings `project.godot` enables). The Godot rules load every script in the pinned Godot (`godot` on `PATH` or `$GODOT`), so they need the built library (`make -C addons/GdPlanningAI/rust build-release` or `build-debug`) and the addons (`make addons-install`).
 - **`scripts/`**: `check_effect_spec.py`, `check_behaviors.py`, `check_godot_floor.py`, `check_readme_safety.py`, `api_surface.py` (house rules necro runs; `make api` rewrites `docs/API.md` with the last).
 - **`necro/header.txt`**: the license, copyright and repo link every source file (`.gd`, `.rs`, `.gdshader`, `.py`, `.sh`, script templates included) opens with; `make necro-fix` writes it, and editing it updates every header.
 - **Hooks** (`.pre-commit-config.yaml`, run with prek at commit; tests are run by hand): the standard pre-commit hooks, gitleaks, mdformat (`--wrap=no`), ruff, shellcheck, necro, `check-docs` (README/LICENSE drift), `no-built-binaries` and `no-ai-attribution` (commit-msg).
