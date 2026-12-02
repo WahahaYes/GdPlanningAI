@@ -1,6 +1,6 @@
 # CI for the addon. Every job step is one local command (see Makefile):
+#   make -C addons/GdPlanningAI/rust build-debug   the library necro's Godot rules load (precommit)
 #   uv run prek run --all-files       hooks (formatters, lints, secrets)
-#                                     (after Godot, the addons and a debug library: necro's Godot rules)
 #   make docs-check                       ARCHITECTURE.md vs docs/generated drift
 #   make test-rust-coverage                 Rust tests, instrumented for coverage
 #   make godot-version                      the Godot pin (global.json)
