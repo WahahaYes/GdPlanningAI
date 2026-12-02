@@ -24,7 +24,77 @@ def tracked_gd_files() -> list[Path]:
     return [Path(line) for line in result.stdout.splitlines()]
 
 
-def effect_spec_violations(paths: list[Path]) -> list[tuple]:
+Violation = tuple[Path, int, str]
+
+
+def in_scope(path: Path) -> bool:
+    """Whether the rule covers path: a script under examples/, or goto_action.gd."""
+    text = str(path).replace("\\", "/")
+    return (
+        "/examples/" in text
+        or text.startswith("examples/")
+        or path.name == "goto_action.gd"
+    )
+
+
+def func_lines(lines: list[str]) -> dict[str, int]:
+    """Each named top-level func to the index of its line."""
+    funcs: dict[str, int] = {}
+    for i, raw in enumerate(lines):
+        match = RE_GD_NAMED_FUNC.match(raw)
+        if match:
+            funcs[match.group(1)] = i
+    return funcs
+
+
+def returns_empty(lines: list[str], start: int) -> bool:
+    """Whether the function body from line start is only `return []`, comments aside."""
+    body: list[str] = []
+    for raw in lines[start:]:
+        stripped = raw.strip()
+        if stripped == "" or stripped.startswith("#"):
+            continue
+        if not raw[:1].isspace():
+            break
+        # Strip inline comments; spec bodies hold no `#` inside strings.
+        code_part = stripped.split("#", 1)[0].strip()
+        if code_part:
+            body.append("".join(code_part.split()))
+    return "".join(body) == "return[]"
+
+
+def file_violation(path: Path) -> Violation | None:
+    """The violation in one in-scope script, or None."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        print(f"WARNING: could not read {path}: {exc}", file=sys.stderr)
+        return None
+    funcs = func_lines(lines)
+    if "simulate_effect" not in funcs:
+        return None
+    if "get_effect_spec" not in funcs:
+        return (
+            path,
+            funcs["simulate_effect"] + 1,
+            (
+                "overrides simulate_effect but has no get_effect_spec "
+                "(native effect spec required under examples/)"
+            ),
+        )
+    if returns_empty(lines, funcs["get_effect_spec"] + 1):
+        return (
+            path,
+            funcs["get_effect_spec"] + 1,
+            (
+                "get_effect_spec is empty (return []): "
+                "simulate_effect overrides need a non-empty native spec"
+            ),
+        )
+    return None
+
+
+def effect_spec_violations(paths: list[Path]) -> list[Violation]:
     """Every Action under examples/ or goto_action.gd that overrides simulate_effect must
     also override get_effect_spec with a non-empty spec, so scenes never silently fall
     back to GDScript effect callbacks. User-land custom actions (outside examples/) are
@@ -36,72 +106,12 @@ def effect_spec_violations(paths: list[Path]) -> list[tuple]:
     unconditional empty spec is rejected. The authoritative zero-fallback check is the
     dynamic large-scene test (test_effect_ir_zero_fallback.gd), which requires no
     ApplyEffect callbacks while IR covers every action."""
-    violations: list[tuple] = []
-    for path in paths:
-        name = path.name
-        text = str(path).replace("\\", "/")
-        if not (
-            "/examples/" in text
-            or text.startswith("examples/")
-            or name == "goto_action.gd"
-        ):
-            continue
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError as exc:
-            print(f"WARNING: could not read {path}: {exc}", file=sys.stderr)
-            continue
-
-        funcs = {}
-        for i, raw in enumerate(lines):
-            match = RE_GD_NAMED_FUNC.match(raw)
-            if match:
-                funcs[match.group(1)] = i
-        if "simulate_effect" not in funcs:
-            continue
-        if "get_effect_spec" not in funcs:
-            violations.append(
-                (
-                    path,
-                    funcs["simulate_effect"] + 1,
-                    (
-                        "overrides simulate_effect but has no get_effect_spec "
-                        "(native effect spec required under examples/)"
-                    ),
-                )
-            )
-            continue
-
-        start = funcs["get_effect_spec"] + 1
-        body: list[str] = []
-        for raw in lines[start:]:
-            stripped = raw.strip()
-            if stripped == "" or stripped.startswith("#"):
-                continue
-            if not raw[:1].isspace():
-                break
-            # Strip inline comments and doc lines; spec bodies hold no `#` inside strings.
-            code_part = stripped.split("#", 1)[0].strip()
-            if code_part == "" or code_part.startswith("##"):
-                continue
-            body.append(code_part)
-        code = [line for line in body if not line.startswith("##")]
-        normalized = ["".join(line.split()) for line in code]
-        if "".join(normalized) == "return[]":
-            violations.append(
-                (
-                    path,
-                    funcs["get_effect_spec"] + 1,
-                    (
-                        "get_effect_spec is empty (return []): "
-                        "simulate_effect overrides need a non-empty native spec"
-                    ),
-                )
-            )
-    return violations
+    found = (file_violation(path) for path in paths if in_scope(path))
+    return [v for v in found if v is not None]
 
 
 def main() -> int:
+    """Print each violation as a necro hit line; always 0."""
     for path, lineno, message in sorted(
         effect_spec_violations(tracked_gd_files()), key=lambda v: (str(v[0]), v[1])
     ):
