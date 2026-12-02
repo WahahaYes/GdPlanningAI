@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### For contributors
+
+- **necro 0.6.0 runs Godot's own analyzer.** `make necro` and the commit hook now report scripts Godot can't load and the warnings `project.godot` turns on, so they need the pinned Godot on `PATH` (or `$GODOT`), the built library and the addons (`make addons-install`). CI's precommit job builds a debug library for it.
+- **`scripts/` is checked by necro's Python packs.** Ruff, ty type checking, annotations, docstrings, pathlib and a complexity limit replace the ruff hooks; ruff and ty come pinned with necronomicon.
+
 ## 1.0.0 - 2026-11-16
 
 - **The API is stable.** [docs/API.md](docs/API.md) lists the public API, and from 1.0 it changes only under semantic versioning. Plumbing tagged `@experimental` (the Rust bridge, the spec subclasses and `to_bridge_dict`, the scheduler's job control, `Action`'s state cleanup) is listed apart as internal: reachable, but not covered by semver.
