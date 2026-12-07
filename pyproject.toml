@@ -5,5 +5,5 @@ description = "Development helper scripts for GdPlanningAI."
 requires-python = ">=3.13"
 dependencies = [
     "necronomicon[gdscript,python]==0.6.0",
-    "prek==0.5.12",
+    "prek==0.6.0",
 ]
