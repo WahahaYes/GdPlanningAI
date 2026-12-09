@@ -3,7 +3,8 @@
 # may create v* tags). Checks that the tag is on main and that plugin.cfg and
 # CHANGELOG are at X.Y.Z, builds every platform via build.yml, then attaches
 # GdPlanningAI-X.Y.Z.zip (the addon with the binaries that build just made;
-# GitHub's source archives hold LFS pointers or stale binaries) and publishes
+# GitHub's source archives hold LFS pointers or stale binaries) and
+# GdPlanningAI-examples-X.Y.Z.zip (a project with the examples) and publishes
 # the release with the CHANGELOG section as its notes. A failed run can be
 # rerun from the Actions tab; a leftover draft for the version is published
 # in place.
@@ -87,10 +88,12 @@ jobs:
         run: |
           VER="${GITHUB_REF_NAME#v}"
           scripts/package-addon.sh "$VER" dist
+          scripts/package-examples.sh "$VER" dist
+          assets=("dist/GdPlanningAI-$VER.zip" "dist/GdPlanningAI-examples-$VER.zip")
           uv run --no-project scripts/release-meta.py notes "$VER" > notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" --clobber "dist/GdPlanningAI-$VER.zip"
+            gh release upload "$GITHUB_REF_NAME" --clobber "${assets[@]}"
             gh release edit "$GITHUB_REF_NAME" --draft=false --title "$GITHUB_REF_NAME" --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "dist/GdPlanningAI-$VER.zip"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${assets[@]}"
           fi
