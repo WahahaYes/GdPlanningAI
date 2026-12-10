@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Runnable examples download.** Each release also attaches `GdPlanningAI-examples-X.Y.Z.zip`, a Godot project with the example scenes and the built addon, so the examples run without a Rust toolchain.
+
 ### For contributors
 
 - **necro 0.6.0 runs Godot's own analyzer.** `make necro` and the commit hook now report scripts Godot can't load and the warnings `project.godot` turns on, so they need the pinned Godot on `PATH` (or `$GODOT`), the built library and the addons (`make addons-install`). CI's precommit job builds a debug library for it.

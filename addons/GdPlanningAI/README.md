@@ -90,7 +90,7 @@ Install with one of these, then enable the plugin under **Project > Project Sett
 
 ## Examples
 
-Open a scene in `examples/` and press **Run Current Scene** (F6). [docs/EXAMPLES.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/EXAMPLES.md) says what each shows and which scripts to read.
+Each [release](https://github.com/WahahaYes/GdPlanningAI/releases) attaches `GdPlanningAI-examples-X.Y.Z.zip`, a project with the examples and the built addon: unzip it, open it in Godot 4.7 and let the first import finish. A clone has the examples but not the library, so build it first (see Installation). Open a scene in `examples/` and press **Run Current Scene** (F6). [docs/EXAMPLES.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/EXAMPLES.md) says what each shows and which scripts to read.
 
 - **`hunger_basic_2d`**: one NPC wanders, then shakes a tree and eats when hungry. Start here.
 - **`hunger_multi_agent_2d`** and **`hunger_stress_test_2d`**: several NPCs sharing trees, and a configurable crowd for performance.
