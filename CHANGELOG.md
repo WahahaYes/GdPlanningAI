@@ -6,6 +6,7 @@
 
 - **necro 0.6.0 runs Godot's own analyzer.** `make necro` and the commit hook now report scripts Godot can't load and the warnings `project.godot` turns on, so they need the pinned Godot on `PATH` (or `$GODOT`), the built library and the addons (`make addons-install`). CI's precommit job builds a debug library for it.
 - **`scripts/` is checked by necro's Python packs.** Ruff, ty type checking, annotations, docstrings, pathlib and a complexity limit replace the ruff hooks; ruff and ty come pinned with necronomicon.
+- **Goal fallback is covered.** `goals-by-priority` now has cases where the highest-reward goal has no plan and the agent falls through to a lower-reward one, and where no goal has a plan and the job fails.
 
 ## 1.0.0 - 2026-11-16
 

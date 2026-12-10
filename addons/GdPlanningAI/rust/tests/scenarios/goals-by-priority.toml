@@ -8,3 +8,28 @@ goals = [
   { name = "peckish", reward = 1.0, want = [{ agent = "hunger", op = "<", value = 80 }] },
 ]
 expect = { plan = [], goal = "peckish" }
+
+# The high-reward goal has no plan, so the engine moves on to a lower goal that has one.
+[[case]]
+name = "unreachable_top_goal_falls_through"
+agent = { hunger = 50 }
+actions = [
+  { name = "eat", cost = 5.0, effect = { add = { hunger = -60 } }, preconditions = [{ agent = "has_food" }] },
+  { name = "rest", cost = 1.0, effect = { set = { rested = true } } },
+]
+goals = [
+  { name = "starving", reward = 100.0, want = [{ agent = "hunger", op = "<", value = 30 }] },
+  { name = "rested", reward = 1.0, want = [{ agent = "rested", op = "==", value = true }] },
+]
+expect = { plan = ["rest"], goal = "rested" }
+
+# No goal has a plan: the job fails instead of settling on one.
+[[case]]
+name = "no_goal_reachable"
+agent = { hunger = 50 }
+actions = [{ name = "eat", cost = 5.0, effect = { add = { hunger = -60 } }, preconditions = [{ agent = "has_food" }] }]
+goals = [
+  { name = "starving", reward = 100.0, want = [{ agent = "hunger", op = "<", value = 30 }] },
+  { name = "rested", reward = 1.0, want = [{ agent = "rested", op = "==", value = true }] },
+]
+expect = { fails = true }
