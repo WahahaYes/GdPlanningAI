@@ -112,6 +112,15 @@ The docs live in this repository; the addon install copies only the addon and it
 | [BEHAVIORS.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/BEHAVIORS.md)                               | What the addon promises, each behavior with the tests that prove it. |
 | [DOCUMENTATION_GUIDELINES.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/DOCUMENTATION_GUIDELINES.md) | Comment and docstring style for contributors.                        |
 
+## Bugs and feedback
+
+Report bugs and request features at [github.com/WahahaYes/GdPlanningAI/issues](https://github.com/WahahaYes/GdPlanningAI/issues). Please include:
+
+- your Godot version, the addon version from `plugin.cfg`, and your OS;
+- what the NPC did and what you expected;
+- the `RESULT` line the planner logs for that plan;
+- for a wrong or missing plan, the output of `GdPAIAutoload.get_scheduler().get_debug_tree(agent)` after `GdPAIAutoload.get_scheduler().set_log_level(3)`.
+
 ## License
 
 GdPlanningAI, Copyright 2025 Ethan Wilson. Licensed under the Apache License, Version 2.0: see [LICENSE.txt](https://github.com/WahahaYes/GdPlanningAI/blob/main/LICENSE.txt).
