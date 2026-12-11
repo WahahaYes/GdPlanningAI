@@ -4,7 +4,7 @@
 
 """Keep docs/ARCHITECTURE.md and docs/generated/ in sync.
 
-The four layered diagrams live in ``docs/generated/architecture-*.mmd`` and are
+The layered diagrams live in ``docs/generated/architecture-*.mmd`` and are
 embedded verbatim as fenced `````mermaid`` blocks in ``docs/ARCHITECTURE.md``.
 This script validates the sources and rewrites the derived copies, so
 ARCHITECTURE.md never drifts from the .mmd files.
@@ -24,9 +24,7 @@ ARCH = ROOT / "docs" / "ARCHITECTURE.md"
 # Section title in ARCHITECTURE.md -> diagram file in docs/generated/.
 SECTIONS = {
     "Overview": "architecture-overview.mmd",
-    "Runtime": "architecture-runtime.mmd",
     "Authoring": "architecture-authoring.mmd",
-    "Specs": "architecture-specs.mmd",
 }
 
 
