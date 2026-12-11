@@ -39,13 +39,9 @@ An action declares six things for planning, plus the code that runs it:
 | `clamp`       | `target`, `prop`, (`uid`,) `lo` / `hi` | Clamp into `[lo, hi]` (either end omittable). |
 | `copy`        | `from`, `to`                           | Move one property to another.                 |
 
-`target` is `agent` (plus `prop`) or `object` (plus `uid` and `prop`, the instance id as a string). `dec` also accepts a table amount — `{"binding": "held_item", "table": {...}, "default": 20.0}` — for per-item values like hunger restored; a bound-but-absent key aborts the effect, matching the GDScript early return. `copy` reads `{"object": uid, "prop": p}` or `{"binding": name, "prop": p}` (the binding resolves to a world object, e.g. `at_target`) and writes `{"agent": p}`, `{"agent_group": group, "prop": p}`, or `{"object": uid, "prop": p}`; an unresolvable copy is a no-op. Every Action under `examples/` that overrides `simulate_effect` must override `get_effect_spec` with a non-empty spec; user-land custom actions may keep the base empty spec and its callable fallback. `GdPAIPlanScheduler.get_effect_dispatch_stats()` reports native hits vs effect callbacks.
-
-**Fallback guarantee: actions without an effect spec keep working through the GDScript fallback permanently — the native spec is a fast path, never a requirement. The per-search `max_effect_fallbacks` cap (default 128) only bounds how many fallback effects one search may use; branches past it are dropped with a warning and counted as budget trips in the dispatch stats.**
+`target` is `agent` (plus `prop`) or `object` (plus `uid` and `prop`, the instance id as a string). `dec` also accepts a table amount — `{"binding": "held_item", "table": {...}, "default": 20.0}` — for per-item values like hunger restored; a bound-but-absent key aborts the effect, matching the GDScript early return. `copy` reads `{"object": uid, "prop": p}` or `{"binding": name, "prop": p}` (the binding resolves to a world object, e.g. `at_target`) and writes `{"agent": p}`, `{"agent_group": group, "prop": p}`, or `{"object": uid, "prop": p}`; an unresolvable copy is a no-op. `GdPAIPlanScheduler.get_effect_dispatch_stats()` reports native hits vs effect callbacks.
 
 ## Chaining
-
-The planner matches requirements to provisions symbolically during search. A `Binding` provision satisfies `BindingExists` (any value), `BindingEquals` (exact value), or `BindingInSet` (value's object in the named group). A `Fact` provision satisfies an identical `Fact` requirement (name and args). A `FactWildcard` provision satisfies any `Fact` with the same name, capturing the requirement's args as the binding; this is how `GoToAction` satisfies every navigation requirement.
 
 Requirements say what an action needs; provisions say what it gives. The planner decides which action supplies which need, and inserts each supplier just before the first action that needs it, so you rarely think about order.
 
@@ -79,33 +75,21 @@ A `GdPAIBehaviorConfig` bundles goals, actions, and property updaters into a reu
 
 The addon (`addons/GdPlanningAI/`) provides base classes you extend to create behaviors; the example behaviors in `examples/behaviors/` show how to use them:
 
-**GdPAIBehaviorConfig** is the base class for all behaviors. Override `_populate(goals, actions, updaters)` to append your goals, actions, and property updaters.
-
 **GdPAIAgentConfig** is a resource that holds an array of behavior configs plus the planning strategy, search budgets and blackboard plan. Search budgets are `max_recursion`, `iteration_budget`, `time_slice_ms`, and `max_effect_fallbacks` (per-search GDScript effect-fallback cap, default 128, negatives clamp to 0). `CONTINUOUS` plans whenever there is no active plan; `ON_INTERVAL` checks every `planning_interval` seconds and plans if idle; `ON_INTERVAL_FORCED` plans every interval even while a plan is running (the new plan replaces it); `ON_DEMAND` plans only on `GdPAIAgent.request_plan()`. After a failed search the automatic strategies wait `failure_backoff` seconds before planning again (0, the default, retries at once); an idle (empty) plan is not a failure.
 
 **PropertyUpdater** is the base for things that modify agent properties over time (hunger decay, stamina regen). Override `initialize(agent)` (called once when the behavior is applied) and `update_properties(agent, delta)` (called every frame on the main thread, never during planning).
 
 **GoToAction** is the default navigation action; the entity needs a `NavigationAgent2D`/`3D` and a `GdPAILocationData`. A stuck agent counts as arrived near its path end and fails otherwise, so it replans. It provides `fact_wildcard("at_target")` so any interaction action can require `fact("at_target", [location])` and the planner chains navigation automatically. For a custom movement system (grid, flying, swimming), subclass `GoToAction` or write your own action that provides `fact_wildcard("at_target")` and computes cost appropriately.
 
-**Action** and **Goal** are the base classes you extend for all custom actions and goals.
-
-The examples demonstrate concrete implementations (HungerBehaviorConfig, WanderBehaviorConfig, CampfireBehaviorConfig) but your project defines its own behaviors by subclassing the addon's base classes.
-
 ## Common Patterns
 
 **Inventory → Consumption**: Pickup actions provide `binding("held_item", id)` + `fact("is_food", [])`. Eat action requires `binding_exists("held_item")` + `fact("is_food", [])`. Planner chains GoTo → Pickup → Eat automatically.
-
-**Navigation**: `GoToAction` provides `fact_wildcard("at_target")`. Every interaction action requires `fact("at_target", [my_location])`. One navigation action serves all interactions.
-
-**Object State Goals**: Use `world_object_property_at_least(group, property, threshold)` in the goal's desired state. The matching action modifies that property in `simulate_effect`. Planner discovers the chain without custom code.
-
-**Optimistic Simulation**: When an action's requirement isn't bound yet during backward search, simulate a conservative effect (e.g., fixed hunger reduction) so the planner sees relevance. Forward validation will reject the plan if the real bound value doesn't match.
 
 **Instance-Specific Validity**: Use `object_is_valid(ref)` in validity checks. For property checks on a specific instance (not any in a group), you currently need a custom precondition with deps; `WorldObjectProxy` is group-based.
 
 ## Debugging
 
-The interactive debugger tab was removed as part of the Rust rewrite and hasn't been brought back yet. Until it is, `GdPAIPlanScheduler.get_debug_tree(agent)` returns a text printout of the agent's most recent planning search. The default log level is Info (2): each plan logs a `submit_plan` summary, a `Plan complete` line, and a one-line `RESULT goal='...' success=... Branches: ... | Time: ...` summary (skipped when every goal already held, since nothing was searched). `GdPAIAutoload.get_scheduler().get_engine_version()` returns the Rust library's version; the autoload warns at startup if it differs from `plugin.cfg` (a stale binary). Raise the level via `GdPAIAutoload.get_scheduler().set_log_level(3)` to also see search transitions and stall notices (the full tree is recorded at 3 but never printed automatically; fetch it with `get_debug_tree`).
+`GdPAIPlanScheduler.get_debug_tree(agent)` returns a text printout of the agent's most recent planning search. The default log level is Info (2): each plan logs a `submit_plan` summary, a `Plan complete` line, and a one-line `RESULT goal='...' success=... Branches: ... | Time: ...` summary (skipped when every goal already held, since nothing was searched). `GdPAIAutoload.get_scheduler().get_engine_version()` returns the Rust library's version; the autoload warns at startup if it differs from `plugin.cfg` (a stale binary). Raise the level via `GdPAIAutoload.get_scheduler().set_log_level(3)` to also see search transitions and stall notices (the full tree is recorded at 3 but never printed automatically; fetch it with `get_debug_tree`).
 
 **Empty plan, goal not satisfied**: No action provides a needed provision, or a validity check filters everything out. Check that your action's provisions match the requirement types exactly (Binding vs Fact, group names match).
 
@@ -134,12 +118,3 @@ Construct via `Precondition.agent_property_less_than("hunger", 15)`, `Preconditi
 | Object in group | `binding_in_set("name", "Group")` | `binding("name", obj_ref)` where obj in Group                          |
 | Location fact   | `fact("at_target", [location])`   | `fact_wildcard("at_target")` (GoTo) or `fact("at_target", [location])` |
 | Custom fact     | `fact("name", [args])`            | `fact("name", [args])`                                                 |
-
-## Quick Reference: Property Names in Examples
-
-| Domain    | Agent Property               | World Object Property              |
-| --------- | ---------------------------- | ---------------------------------- |
-| Hunger    | `hunger` (0–100)             | `hunger_value` on `FoodObject`     |
-| Campfire  | (none)                       | `current_fuel` on `CampfireObject` |
-| Inventory | `held_item` (String)         | `item_id` on `HoldableObject`      |
-| Location  | `GdPAILocationData` on agent | `GdPAILocationData` on object      |

@@ -94,7 +94,7 @@ Module map of `rust/src/`:
 
 ### 3.3 How the two languages communicate
 
-`GdPAIRustBridge.serialize_actions()` and `serialize_goals()` turn GDScript actions and goals into dictionaries that embed their `Callable`s; `GdPAIPlanScheduler.submit_plan` registers those callables, snapshots the blackboards and runs the search on a Rayon worker. Each frame, `GdPAIAutoload._process()` calls `scheduler.process_callbacks()`, which answers the worker's callback requests on the main thread and delivers finished plans to `agent._on_plan_ready(dict)`. [ALGORITHM.md](ALGORITHM.md) sections 6 and 9 cover the protocol, snapshots and threading.
+`GdPAIRustBridge.serialize_actions()` and `serialize_goals()` turn GDScript actions and goals into dictionaries that embed their `Callable`s; `GdPAIPlanScheduler.submit_plan` registers those callables, snapshots the blackboards and runs the search on a Rayon worker. Each frame, `GdPAIAutoload._process()` calls `scheduler.process_callbacks()`, which answers the worker's callback requests on the main thread and delivers finished plans to `agent._on_plan_ready(dict)`. [ALGORITHM.md](ALGORITHM.md) section 6 covers the protocol, snapshots and threading.
 
 ______________________________________________________________________
 

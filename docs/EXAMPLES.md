@@ -78,3 +78,12 @@ Shake Tree's simulated effect lowers hunger directly instead of modelling the fr
 - After moving a prop, re-bake the region; the mesh is stored in the scene.
 - Navigation avoidance keeps agents apart: the nav controllers send the wanted velocity to the server and apply the safe velocity it returns. Each agent's avoidance radius is its collision shape plus about 10%.
 - The 2D bodies have collisions off and rely on avoidance alone.
+
+## Property Names
+
+| Domain    | Agent Property               | World Object Property              |
+| --------- | ---------------------------- | ---------------------------------- |
+| Hunger    | `hunger` (0–100)             | `hunger_value` on `FoodObject`     |
+| Campfire  | (none)                       | `current_fuel` on `CampfireObject` |
+| Inventory | `held_item` (String)         | `item_id` on `HoldableObject`      |
+| Location  | `GdPAILocationData` on agent | `GdPAILocationData` on object      |

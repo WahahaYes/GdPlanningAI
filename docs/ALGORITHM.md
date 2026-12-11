@@ -1,6 +1,6 @@
 # Planning Algorithm
 
-How the GdPlanningAI planner finds a plan, for readers who know GOAP basics. Sections 1-6 explain it; sections 7-9 are pseudocode of the engine for working on it; section 10 walks through an example.
+How the GdPlanningAI planner finds a plan, for readers who know GOAP basics. Sections 1-6 explain it; section 7 walks through an example. The Rust source is the reference for the engine's details.
 
 The planner is the Rust crate in `addons/GdPlanningAI/rust/src/` (`planner/` and `scheduler.rs`). Users never touch it: they write `Action`, `Goal`, `Precondition`, `RequirementSpec` and `ProvisionSpec` in GDScript, the agent submits them through `GdPAIPlanScheduler`, and the plan comes back through `agent._on_plan_ready(dict)`.
 
@@ -117,7 +117,7 @@ ______________________________________________________________________
 
 **Threads.** The engine runs on a Rayon worker; GDScript callables must run on the Godot main thread. Godot values are not thread-safe, so the worker only sees `BlackboardSnapshot`s, converted on the main thread both ways: a `VariantSnapshot` stores primitives directly, live objects as instance-id handles (`null` once freed) and everything else as `var_to_bytes` blobs. The scheduler registers each `Callable` in a per-job `callable_registry`, and the engine's specs carry only the ids. The engine is moved, never shared: a worker step takes it and sends it back with its result.
 
-**Callbacks.** When the engine needs a callable, it sends a `CallbackRequest` and returns `Pending(id)`, parking the node. Each frame the main thread dispatches pending requests and answers on the job's channel (section 9). A parked job resumes only when it can progress: always for the `Pending(0)` sentinel, otherwise when a response for it was dispatched this frame or is already in `completed_request_ids`. A finished job is reaped a frame later, and its engine is dropped on a background thread, since freeing a large search can take up to about 1.5 s.
+**Callbacks.** When the engine needs a callable, it sends a `CallbackRequest` and returns `Pending(id)`, parking the node. Each frame the main thread dispatches pending requests and answers on the job's channel. A parked job resumes only when it can progress: always for the `Pending(0)` sentinel, otherwise when a response for it was dispatched this frame or is already in `completed_request_ids`. A finished job is reaped a frame later, and its engine is dropped on a background thread, since freeing a large search can take up to about 1.5 s.
 
 **Cancellation.** Each job has a cancel flag, set on re-submission and by `cancel_agent_jobs`, `clear_active_jobs` and `cancel_all_jobs`, and checked at three points in `step_search`. A cancelled job returns `Complete(None)` without a plan; its engine is still recovered so the debug tree can be read.
 
@@ -125,167 +125,7 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-## 7. Engine pseudocode: types and the search loop
-
-Conceptual types (see the source for exact ones):
-
-```
-ActionSpec     { name, cost_fn?, effect_spec?, effect_fn?, preconditions[], validity_checks[], requirements[], provisions[], dependent_objects[] }
-GoalSpec       { name, reward, desired_state[PreconditionSpec], original_index }
-Precondition   { Builtin(target, op, property, value?) | Custom(callable_id, deps[]) }
-PlanBranch     { action_chain[], action_costs[], action_bindings[(pos,name,values)], open_preconditions[(pos,spec)],
-                 open_requirements[(pos,spec)], state: Searching|Verifying, simulation_index, current_agent, current_world,
-                 cost, tree_node_id, goal_index }
-               // action_costs is seeded from the discovery cost on insertion; cost = sum(action_costs)
-SearchNode     { branch, resumed, callback_response, expanded_candidates[(action_idx,bindings)] }
-SearchContext  { actions[], initial_agent, initial_world, initial_provisions[], request_tx, engine_response_tx,
-                 caches..., provision_index[(kind,name) -> action_idxs], non_wildcard_actions[] }
-```
-
-Per-run caches, shared across branches: `discovery_results[(action,bindings)] -> {agent,world,cost}`, `discovery_costs[(action,bindings)]`, `discovery_precond_results[(action,spec,bindings)]`, their pending maps (stale entries cleaned through `discovery_request_map`), and on the engine for verification `step_cache[(pre_agent,pre_world,action,bindings)] -> post-state` with `step_pending` for in-flight effects.
-
-```
-function step_search(goals):
-    if cancel_flag: return Complete(None)
-
-    // resume callbacks
-    while response = response_rx.try_recv():
-        if cancel_flag: parked_nodes.clear(); return Complete(None)
-        discovery response: write caches, clear pending; step response: step_cache[key] = snapshots
-        for parked node waiting on it: node.resumed = true; node.callback_response = response; enqueue(node)
-
-    iterations = 0
-    while node = queue.pop():
-        iterations += 1
-        if BestCost and node.priority >= best_cost: re-enqueue; break
-        if iterations > budget: enqueue(node); return Pending(0)
-        if cancel_flag: return Complete(None)
-        if not resumed and state == Searching:
-            if visited[fingerprint(branch)] <= branch.cost: continue
-            visited[fingerprint(branch)] = branch.cost
-        resumed = false          // a resumed node keeps expanded_candidates, so it skips what it already added
-        if branch.cost >= best_cost: continue
-        if time_slice_ms > 0 and iterations % 128 == 0 and elapsed >= time_slice: enqueue(node); return Pending(0)
-
-        Searching:
-            if no open needs: begin_verification(branch, goal); enqueue; continue
-            if action_chain.len >= max_depth: continue
-            candidates = find_candidates(branch, ctx)
-            for cand in candidates.ready, skipping (action,bindings) already in expanded_candidates:
-                new = branch.clone()
-                pos = earliest consumer of cand's satisfied needs (chain end if it only serves the goal)
-                insert cand.action and its discovery cost at pos; shift later positions by 1
-                for each satisfied requirement: remove ALL identical open requirements;
-                    record the provider's binding at pos and the consumer bindings at each removed position
-                remove the satisfied open preconditions
-                add cand's own needs at pos, skipping ones already open, builtin preconditions true initially,
-                    and requirements met by initial_provisions
-                new.recalculate_cost()
-                if no open needs: begin_verification(new, goal)
-                if new.open_requirements.len > max_depth: prune; continue      // cycle guard
-                enqueue(new)
-            if candidates.pending_id: park node
-
-        Verifying:
-            match process_simulation(node):
-                Ready -> enqueue; Pending(id) -> park; Invalid -> discard
-                Complete -> if FirstComplete and best_plan (unless it is empty and goals remain): return Complete(best_plan)
-                            else keep searching
-
-    if parked_nodes: return Pending(any parked id)
-    if more goals and (no best_plan or best_plan is empty): reset best; advance to next goal; return Pending(0)
-    return Complete(best_plan or a failed PlanResult)          // Complete(None) means cancelled
-```
-
-______________________________________________________________________
-
-## 8. Engine pseudocode: discovery and verification
-
-```
-function find_candidates(branch, ctx) -> {ready[], pending_id?}:
-    actions = BTreeSet()
-    for (_, req) in open_requirements:
-        actions += provision_index[kind(req), req.name]
-        if req is Fact: actions += provision_index[FactWildcard, req.name]
-    actions += non_wildcard_actions
-
-    for idx in actions:
-        for check in actions[idx].validity_checks:              // against the initial state
-            Builtin: if not evaluate(initial_agent, initial_world): skip action
-            Custom: cached result -> skip if false; pending or newly requested -> mark pending, skip action
-        if action has a FactWildcard provision:
-            for (req_idx, req) in open_requirements, prov in provisions where provision_satisfies_requirement(prov, req):
-                bindings = binding_values(prov, req)             // FactWildcard vs Fact(n,args) -> [(n, args)]
-                res = discovery(idx, bindings)                   // result cache -> pending map -> cost, then effect
-                if res pending: mark pending; continue
-                pre = open preconditions true in res (custom: cache, else request and stop checking)
-                if no custom check is still pending: emit {idx, [(req_idx,req,prov)], pre, bindings}
-        else:
-            reqs = each open requirement matched by some provision (once per requirement)
-            res = discovery(idx, [])
-            if res pending: mark pending; continue
-            pre = open preconditions true in res (custom: cache, else request and stop checking)
-            if no custom check is still pending and (reqs or pre): emit {idx, reqs, pre, []}
-    return {ready, pending_id if any pending}
-
-function begin_verification(branch, goal):
-    for (pos, action) in action_chain: open_preconditions += (pos, each custom precondition of action)
-    open_preconditions += (action_chain.len, each goal precondition)
-    state = Verifying; simulation_index = 0; current_agent, current_world = initial
-
-function process_simulation(node) -> Ready | Pending(id) | Invalid | Complete:
-    bindings = branch.bindings_at(simulation_index)
-    if simulation_index < action_chain.len:
-        for builtin pre of action: false -> Invalid
-    if one open precondition at simulation_index: evaluate it (custom: response or request -> Pending);
-        false -> Invalid; true -> remove it, return Ready
-    if simulation_index < action_chain.len:
-        for req of action: if not requirement_holds_in_state(req, current_agent, current_world, bindings): Invalid
-        key = (current_agent, current_world, action, bindings)        // snapshots compared by identity
-        if cost known and step_cache[key]: take it
-        elif simulation_index == 0 and discovery holds this step: take the discovery result
-        elif cost known and step_pending[key] = id and no response: return Pending(id)   // share the request
-        else: simulate(action) -> cost (section 4), INFINITY -> Invalid; effect_spec natively, else the response
-              or an ApplyEffect request (within max_effect_fallbacks, else Invalid)
-        advance current_agent, current_world; simulation_index += 1; recalculate_cost(); return Ready
-    if branch.cost < best_cost: best_cost = branch.cost; best_plan = branch
-    return Complete
-```
-
-______________________________________________________________________
-
-## 9. Callbacks and the scheduler
-
-```
-Engine -> main:  CallbackRequest { request_id, callable_id, kind, bindings[], response_tx }
-                 kind: GetCost(agent,world) | ApplyEffect(agent,world) | EvalCustomPrecond(agent,world)
-Main -> engine:  PlannerCallback { request_id, Float(f64) | Bool(bool) | UpdatedSnapshots(agent,world) }
-
-dispatch_callback (main thread): rebuild blackboards, inject bindings (agent only, values[0]), call the callable;
-    GetCost -> f64 (non-numeric -> INFINITY); ApplyEffect -> simulate_effect, re-snapshot; EvalCustomPrecond -> bool (non-bool -> false)
-
-submit_plan(agent, agent_bb, world_bb, actions, goals, max_recursion, iteration_budget, time_slice_ms, max_effect_fallbacks):
-    cancel the agent's existing jobs
-    snapshot both blackboards; initial_provisions = from agent + world
-    build action and goal specs (registering callables -> ids)
-    drop goals already satisfied (builtin conditions on the snapshots, custom ones on the live blackboards),
-        remembering the highest-reward one; sort the rest by reward desc
-    PlannerEngine::new(inputs, config)                     // termination BestCost by default
-    run the first step on the Rayon pool
-
-process_callbacks()  // each frame
-    1. recover engines from workers: Complete(plan) -> empty plan and a satisfied goal? empty success for it;
-       agent._on_plan_ready(plan). Pending(id) -> job.pending_request_id = id
-    2. dispatch Godot callbacks, sending each response
-    3. resume jobs that can progress: pending id 0, a response this frame, or one already received
-    4. reap finished jobs a frame later, dropping their engines on a background thread
-```
-
-**Logging.** One process-wide level (`plugin.cfg` `log_level`, default 2 = Info, set by the autoload; `GdPAIPlanScheduler.set_log_level` changes it at runtime, up to 3 = Debug). Info prints the `submit_plan` summary, `Plan complete`, one `RESULT goal='…' success=… actions=… cost=… Branches: … | Time: …ms` line per searched run, and warnings (among them "Search budget exceeded" on every budget yield). Debug adds search transitions (`Pending` / `Resuming`) and one `NOT resuming` notice per stall, and records the full search tree, fetched with `get_debug_tree(agent)` and never printed; its dump marks failed verification steps (requirements and preconditions) as `FWD [FAIL]`. A branch counter always runs so `RESULT` reports search size; time-slice yields are not logged.
-
-______________________________________________________________________
-
-## 10. Worked example: GoTo -> PickUp -> EatHeldFood
+## 7. Worked example: GoTo -> PickUp -> EatHeldFood
 
 In the campfire scene this chain satisfies hunger. Suppose the agent is hungry (hunger = 60) and nowhere near a banana.
 
