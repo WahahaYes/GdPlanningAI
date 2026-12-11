@@ -90,7 +90,7 @@ Install with one of these, then enable the plugin under **Project > Project Sett
 
 ## Examples
 
-Each [release](https://github.com/WahahaYes/GdPlanningAI/releases) attaches `GdPlanningAI-examples-X.Y.Z.zip`, a project with the examples and the built addon: unzip it, open it in Godot 4.7 and let the first import finish. A clone has the examples but not the library, so build it first (see Installation). Open a scene in `examples/` and press **Run Current Scene** (F6). [docs/EXAMPLES.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/EXAMPLES.md) says what each shows and which scripts to read.
+Each [release](https://github.com/WahahaYes/GdPlanningAI/releases) attaches `GdPlanningAI-examples-X.Y.Z.zip`, a project with the examples and the built addon: unzip it, open it in Godot 4.7 and let the first import finish. A clone has the examples but not the library, so build it first (see Installation). Open a scene in `examples/` and press **Run Current Scene** (F6). [examples/README.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/examples/README.md) says what each shows and which scripts to read.
 
 - **`hunger_basic_2d`**: one NPC wanders, then shakes a tree and eats when hungry. Start here.
 - **`hunger_multi_agent_2d`** and **`hunger_stress_test_2d`**: several NPCs sharing trees, and a configurable crowd for performance.
@@ -105,7 +105,7 @@ The docs live in this repository; the addon install copies only the addon and it
 | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [AUTHORING_GUIDE.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/AUTHORING_GUIDE.md)                   | Writing goals, actions, preconditions and world objects.             |
 | [API.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/API.md)                                           | Every public class, member and signature.                            |
-| [EXAMPLES.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/EXAMPLES.md)                                 | What each example scene shows and which scripts to read.             |
+| [examples/README.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/examples/README.md)                        | What each example scene shows and which scripts to read.             |
 | [ALGORITHM.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/ALGORITHM.md)                               | How the planner finds a plan, with pseudocode of the engine.         |
 | [CODEBASE_OVERVIEW.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/CODEBASE_OVERVIEW.md)               | Where things live, how Rust and GDScript talk, building, testing.    |
 | [ARCHITECTURE.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/docs/ARCHITECTURE.md)                         | Class diagrams of the addon.                                         |
