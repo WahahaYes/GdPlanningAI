@@ -1,6 +1,6 @@
 # Codebase Overview
 
-Where things live in the GdPlanningAI repository, for contributors: the folder layout, the addon's files, how the Rust engine and the GDScript code work together, the classes, what happens at runtime, and how to build and test.
+Where things live in the GdPlanningAI repository, for contributors: the folder layout, the addon's files, how the Rust engine and the GDScript code work together, what happens at runtime, and how to build and test. Read it first, then ALGORITHM.md, then the examples.
 
 For the search itself, see [ALGORITHM.md](ALGORITHM.md); for class diagrams, [ARCHITECTURE.md](ARCHITECTURE.md); for authoring, [AUTHORING_GUIDE.md](AUTHORING_GUIDE.md).
 
@@ -13,14 +13,14 @@ The top-level of the repo:
 | Path                | Purpose                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `addons/`           | The plugin itself: `addons/GdPlanningAI/` is the installable addon.                                                          |
-| `docs/`             | Project documentation (see [section 9](#9-documentation-map)).                                                               |
+| `docs/`             | Project documentation (listed in the README).                                                                                |
 | `examples/`         | Demo scenes (2D hunger and campfire, 3D campfire, character showcase).                                                       |
 | `script_templates/` | Godot script templates for subclassing `Action`, `Goal`, `GdPAIObjectData`, and others.                                      |
 | `scripts/`          | Developer scripts (necro checks, docs generation, addon packaging, release tooling, Godot/addon install, compat smoke test). |
 | `test/`             | GUT GDScript test suite (`test/unit/`, `test/integration/`).                                                                 |
 | `media/`            | The README's illustrations and the brand logos.                                                                              |
 
-Other files of note at the root: `Makefile` (see [section 6](#6-build-system)), `project.godot` (the dev project, on the pinned Godot 4.7; the addon floor is 4.2, see [section 2.1](#21-godot-version-floor)), `addons.jsonc` (third-party addon manifest, `gut` v9.6.0 + `GdTimeMachine` tracking `main`), and `.pre-commit-config.yaml` (hooks config, run with prek).
+Other files of note at the root: `Makefile` (see [section 5](#5-build-system)), `project.godot` (the dev project, on the pinned Godot 4.7; the addon floor is 4.2, see [section 2.1](#21-godot-version-floor)), `addons.jsonc` (third-party addon manifest, `gut` v9.6.0 + `GdTimeMachine` tracking `main`), and `.pre-commit-config.yaml` (hooks config, run with prek).
 
 ______________________________________________________________________
 
@@ -65,32 +65,11 @@ The planner is written in Rust; everything users write is GDScript.
 
 ### 3.1 GDScript API (what users write)
 
-Everything under `scripts/` is the user-facing API. Users subclass `Action`, `Goal`, `GdPAIObjectData`, `Precondition`, `RequirementSpec`, `ProvisionSpec`, `PropertyUpdater`, `GdPAIBehaviorConfig`, and `GdPAIAgentConfig` to describe what their agents can do. `GdPAIAgent` and `GdPAIWorldNode` are the runtime nodes. `GdPAIRustBridge` converts GDScript objects into the data the Rust engine reads. See [section 4](#4-class-hierarchy-overview) for the full class map.
+Everything under `scripts/` is the user-facing API. Users subclass `Action`, `Goal`, `GdPAIObjectData`, `Precondition`, `RequirementSpec`, `ProvisionSpec`, `PropertyUpdater`, `GdPAIBehaviorConfig`, and `GdPAIAgentConfig` to describe what their agents can do. `GdPAIAgent` and `GdPAIWorldNode` are the runtime nodes. `GdPAIRustBridge` converts GDScript objects into the data the Rust engine reads. [API.md](API.md) lists every class.
 
 ### 3.2 Rust planning engine
 
 The Rust crate lives in `addons/GdPlanningAI/rust/`. Crate `gdplanningai-rust`, edition 2024, `crate-type = ["cdylib", "lib"]`. It depends on `godot` (gdext), built against the API of the oldest supported Godot through an `api-4-N` feature, and `rayon` for its thread pool. The GDExtension entry point `GdPlanningAIExt` calls `logger::init_log_channel()` at `InitLevel::Servers`.
-
-Module map of `rust/src/`:
-
-| Module                  | Role                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib.rs`                | Crate root, module declarations, GDExtension entry.                                                                                    |
-| `planner/mod.rs`        | Public surface (`PlannerEngine`, `EngineInputs`, `EngineConfig`, `TerminationStrategy`); the Dijkstra priority.                        |
-| `planner/engine.rs`     | `PlannerEngine`, the resumable search loop (`step_search`, `process_simulation`).                                                      |
-| `planner/expander.rs`   | Candidate discovery (`find_candidates`, `lookup_or_start_discovery`).                                                                  |
-| `planner/simulation.rs` | `StepResult`/`SimResult`, `eval_precondition`, `simulate_action`.                                                                      |
-| `planner/types.rs`      | `PlanBranch`, `SearchNode`, `PriorityNode`, `SearchContext`, insertion logic.                                                          |
-| `plan_types.rs`         | `ActionSpec`, `GoalSpec`, `PreconditionSpec`, callback channel messages.                                                               |
-| `requirement.rs`        | `RequirementSpec`/`ProvisionSpec` enums, matching and holding predicates.                                                              |
-| `scheduler.rs`          | `GdPAIPlanScheduler`: job lifecycle, callable registry, dispatch.                                                                      |
-| `snapshot.rs`           | `VariantSnapshot`, `SimObjectData`, `BlackboardSnapshot` (send-safe mirrors; main-thread conversion to and from Godot types).          |
-| `gdpai_blackboard.rs`   | `GdPAIBlackboard` Godot class (agent/world state).                                                                                     |
-| `precondition.rs`       | `PreconditionEvaluator` (main-thread reconstruction for the pre-filter).                                                               |
-| `plan_tree.rs`          | `PlanResult`, the plan handed back to GDScript.                                                                                        |
-| `sim_object_proxy.rs`   | `SimObjectProxy`, a world-object snapshot.                                                                                             |
-| `debug_tree.rs`         | `TreeDump`, search-tree dump structures backing the `get_debug_tree` text output.                                                      |
-| `logger.rs`             | Tiered logging macros; messages from planner threads travel over a global channel and are printed by the scheduler on the main thread. |
 
 ### 3.3 How the two languages communicate
 
@@ -98,56 +77,7 @@ Module map of `rust/src/`:
 
 ______________________________________________________________________
 
-## 4. Class hierarchy overview
-
-The GDScript classes in `scripts/`, grouped by base type:
-
-### Node classes (scene nodes)
-
-| Class               | File                                   | Notes                                                                           |
-| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
-| `GdPAIAgent`        | `scripts/nodes/gdpai_agent.gd`         | The agent node. Two blackboards (self + world), goals, actions, plan execution. |
-| `GdPAIWorldNode`    | `scripts/nodes/gdpai_world_node.gd`    | Sources world state; rescans the scene tree for `GdPAIObjectData` nodes.        |
-| `GdPAIObjectData`   | `scripts/nodes/gdpai_object_data.gd`   | Base for world objects; broadcasts provided actions.                            |
-| `GdPAILocationData` | `scripts/nodes/gdpai_location_data.gd` | Extends `GdPAIObjectData`; 2D/3D position and rotation.                         |
-| `GdPAIInteractable` | `scripts/nodes/gdpai_interactable.gd`  | Extends `GdPAIObjectData`; interaction distance and drift limits.               |
-
-### RefCounted classes you extend
-
-| Class                          | File                                                   | Notes                                                                                                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Action`                       | `scripts/refcounteds/action.gd`                        | Planning-time overrides (`get_validity_checks`, `get_cost`, `get_preconditions`, `get_requirements`, `get_provisions`, `simulate_effect`) and execution-time overrides (`pre/perform/post_perform_action`). |
-| `GoToAction`                   | `scripts/refcounteds/goto_action.gd`                   | Extends `Action`. Wildcard `at_target` provision; handles navigation via `inject_binding`.                                                                                                                  |
-| `Goal`                         | `scripts/refcounteds/goal.gd`                          | `get_reward`, `get_desired_state`.                                                                                                                                                                          |
-| `PropertyUpdater`              | `scripts/refcounteds/property_updater.gd`              | `update_properties` every frame, `initialize` once.                                                                                                                                                         |
-| `Precondition`                 | `scripts/refcounteds/precondition.gd`                  | Base plus static factories (agent, world state, world object proxy, custom).                                                                                                                                |
-| `PreconditionBuiltin`          | `scripts/refcounteds/precondition_builtin.gd`          | Evaluated natively in Rust; no callback.                                                                                                                                                                    |
-| `PreconditionCustom`           | `scripts/refcounteds/precondition_custom.gd`           | Evaluated via a main-thread callback.                                                                                                                                                                       |
-| `PreconditionCustomWithDeps`   | `scripts/refcounteds/precondition_custom_with_deps.gd` | Adds `dependent_object_ids` for Rust liveness validation.                                                                                                                                                   |
-| `RequirementSpec` + subclasses | `scripts/refcounteds/requirement_spec*.gd`             | `binding_exists`, `binding_equals`, `binding_in_set`, `fact`.                                                                                                                                               |
-| `ProvisionSpec` + subclasses   | `scripts/refcounteds/provision_spec*.gd`               | `binding`, `fact`, `fact_wildcard` (the wildcard is how `GoToAction` satisfies any location requirement).                                                                                                   |
-
-### Resource classes (config)
-
-| Class                 | File                                         | Notes                                                                                                                                                            |
-| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GdPAIAgentConfig`    | `scripts/resources/gdpai_agent_config.gd`    | Planning strategy (CONTINUOUS, ON_INTERVAL, ON_DEMAND, ON_INTERVAL_FORCED), failure backoff, max recursion, iteration budget, blackboard plan, behavior configs. |
-| `GdPAIBehaviorConfig` | `scripts/resources/gdpai_behavior_config.gd` | Groups goals, self actions, and property updaters into reusable behavior modules.                                                                                |
-| `GdPAIBlackboardPlan` | `scripts/gdpai_blackboard_plan.gd`           | Template for agent blackboard properties; `generate_blackboard()`.                                                                                               |
-
-### Rust-exposed classes (no `.gd` file)
-
-- `GdPAIBlackboard`: `set/get/erase/has_property`, `set_dict`, `get_object_for` (returns a `SimObjectProxy` snapshot), group queries. The reserved `GDPAI_OBJECTS` key (`GdPAIAgent.KEY_OBJECTS`) holds arrays of `GdPAIObjectData` nodes.
-- `SimObjectProxy`: a send-safe world-object snapshot (uid, groups, properties).
-- `GdPAIPlanScheduler`: the planning job manager and the callable dispatcher.
-
-### Internal (do not use)
-
-`Action.set_state/get_state/erase_state/has_state` (namespaced state on the agent blackboard), all `GdPAIAgent` underscore members, `GdPAIRustBridge` (the agent owns it), and the base `to_bridge_dict` implementations.
-
-______________________________________________________________________
-
-## 5. Runtime flow
+## 4. Runtime flow
 
 The agent lifecycle, from configuration to execution:
 
@@ -157,38 +87,13 @@ The agent lifecycle, from configuration to execution:
 1. **Plan ready**: `_on_plan_ready(result)` is generation-guarded so stale results from a superseded submission are discarded. It deserializes the plan into `{action_chain, bindings_by_position}`, sets the current goal from `result.goal_index`, and clones the actions via `clone_for_plan()`.
 1. **Execution**: plans run in three phases. **Pre**: every action's `pre_perform_action` runs; any FAILURE aborts the plan. **Action**: the current action's `perform_action(agent, delta)` returns SUCCESS (advance), RUNNING (stay), or FAILURE (abort). **Post**: every action's `post_perform_action` runs as guaranteed cleanup.
 
-Planning strategies: CONTINUOUS replans each frame once the current plan is done; ON_INTERVAL replans on a timer; ON_INTERVAL_FORCED replans every tick regardless of plan state; ON_DEMAND only plans when `request_plan()` is called. `failure_backoff` delays the automatic strategies after a failed plan.
-
 ______________________________________________________________________
 
-## 6. Build system
+## 5. Build system
 
-Prefer `make` targets over ad hoc commands. Two Makefiles exist.
+`make help` lists every target. The root `Makefile` runs tests, checks and docs; `addons/GdPlanningAI/rust/Makefile` builds the library (`build-release`, `build-debug`) and runs `cargo test`.
 
-### Root `Makefile`
-
-| Target                                                                 | Purpose                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`, `test-rust`, `test-godot`                                      | Run all / Rust / Godot suites. `test` runs both and exits nonzero if any sub-suite fails. `test-godot` exits 0 with a `GUT-SUITE-OK`/`GUT-SUITE-FAILED` verdict line (checks load/parse error markers, gut exit status, and that tests ran); `test-rust` propagates cargo test's exit code with a `CARGO-TEST-OK`/`CARGO-TEST-FAILED` verdict. |
-| `test-godot-pipe-output`                                               | Full GUT log written to `test_output.log`.                                                                                                                                                                                                                                                                                                     |
-| `test-e2e`                                                             | End-to-end example-scene cases (`e2e=true` in `test/scenarios/scenes.cfg`), one after another; a minute each at 60 fps.                                                                                                                                                                                                                        |
-| `test-compat`                                                          | Smoke-test the built library on the oldest supported Godot (Linux; downloads that editor).                                                                                                                                                                                                                                                     |
-| `check`                                                                | Run every hook in `.pre-commit-config.yaml` on every file, as CI's precommit job does (formatters may rewrite, then it fails).                                                                                                                                                                                                                 |
-| `clean`                                                                | Remove intermediates (media/captures, logs, instrumented profiles); bins, caches and addons stay.                                                                                                                                                                                                                                              |
-| `necro`, `necro-fix`                                                   | Check every file against `necro.yaml` (house rules and packs: rustfmt, clippy, gdformat and gdlint among them) / `necro --fix` (rustfmt, gdformat, ruff format, GDScript spacing).                                                                                                                                                             |
-| `check-docs`, `sync-docs`                                              | Diff/sync README + LICENSE between the repo root and the addon copy.                                                                                                                                                                                                                                                                           |
-| `launch-editor`, `addons-install`, `godot-pin`, `godot-install-pinned` | Editor and Godot version management (GodotEnv). Recording is via the `GdTimeMachine` addon.                                                                                                                                                                                                                                                    |
-
-### `addons/GdPlanningAI/rust/Makefile`
-
-| Target                          | Purpose                                                                                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build-release`                 | `cargo build --release` for this OS (macOS: universal via lipo), then copies the library to `addons/GdPlanningAI/bin/{linux,macos,windows}/`. |
-| `build-debug`, `clean-binaries` | Debug build and cleanup.                                                                                                                      |
-| `test`                          | `cargo test`.                                                                                                                                 |
-| `clean`, `doc`                  | Cargo clean and `cargo doc`.                                                                                                                  |
-
-Every target sets `RUSTFLAGS` with `--remap-path-prefix`, so the built binaries carry no local paths. Build through these targets; a plain `cargo` call without the flags rebuilds everything.
+Every Rust target sets `RUSTFLAGS` with `--remap-path-prefix`, so the built binaries carry no local paths. Build through these targets; a plain `cargo` call without the flags rebuilds everything.
 
 ### Build artifact flow
 
@@ -200,7 +105,7 @@ Release binaries are built by CI (`build.yml`): Linux and macOS (universal, `lip
 
 ______________________________________________________________________
 
-## 7. Testing
+## 6. Testing
 
 Two independent suites, plus a smoke test on the oldest supported Godot. Each test proves a behavior listed in [BEHAVIORS.md](BEHAVIORS.md).
 
@@ -221,30 +126,9 @@ Coverage: `make test-rust-coverage` measures `src/` under the Rust tests, and `m
 
 ______________________________________________________________________
 
-## 8. Developer tooling
+## 7. Developer tooling
 
-- **Formatting and linting**: `make necro-fix` (`necro --fix`: rustfmt, gdformat, ruff format, GDScript spacing), `make necro` (house rules plus the rust, rust-style, gdscript, gdscript-style, godot-arch, python and python-style packs: rustfmt, clippy with warnings failing, and for GDScript a `:=` ban, borders, docstrings, spacing, gdformat and gdlint, plus Godot's own compile errors and the warnings `project.godot` enables; for `scripts/`, ruff, ty, annotations and docstrings). The Godot rules load every script in the pinned Godot (`godot` on `PATH` or `$GODOT`), so they need the built library (`make -C addons/GdPlanningAI/rust build-release` or `build-debug`) and the addons (`make addons-install`).
-- **`scripts/`**: `check_effect_spec.py`, `check_behaviors.py`, `check_godot_floor.py`, `check_readme_safety.py`, `api_surface.py` (house rules necro runs; `make api` rewrites `docs/API.md` with the last).
-- **`necro/header.txt`**: the license, copyright and repo link every source file (`.gd`, `.rs`, `.gdshader`, `.py`, `.sh`, script templates included) opens with; `make necro-fix` writes it, and editing it updates every header.
-- **Hooks** (`.pre-commit-config.yaml`, run with prek at commit; tests are run by hand): the standard pre-commit hooks, gitleaks, mdformat (`--wrap=no`), shellcheck, necro (ruff and ty included), `check-docs` (README/LICENSE drift), `no-built-binaries` and `no-ai-attribution` (commit-msg).
-- **Third-party addons** (`addons.jsonc`): `gut` v9.6.0 (bitwes/Gut) + `GdTimeMachine` main (WahahaYes/GdTimeMachine), installed via GodotEnv, gitignored, cached under `.addons/`. All three editor plugins (GdPlanningAI, gut, GdTimeMachine) are enabled.
-- **`project.godot`**: the dev project, on the pinned Godot 4.7 ([section 2.1](#21-godot-version-floor)), Forward Plus renderer, **no main scene** (run scenes directly). Autoloads: `GdPAIAutoload`, `GdTimeMachineGracefulStop`. Its `[dotnet]` section is written by the .NET build of the editor; the project has no C#.
-- **CI** (`.github/workflows/`): `build.yml` runs on pushes to `main` and pull requests, path-filtered into rust/godot legs. A `precommit` job runs the prek hooks over all files plus `make docs-check`, gitleaks over the pushed commits, and the commit-message attribution check; a `rust` job runs `make test-rust-coverage` (coverage uploads to Codecov as a signal, never a gate); a `godot` job with a linux/windows/macos matrix builds the per-OS library and runs `make test-godot-verbose` (the Linux leg also runs `make test-e2e` and reports behavioral coverage); and a `compat` job runs `make test-compat`, a smoke test on the oldest supported Godot. `release.yml` calls `build.yml` on `vX.Y.Z` tags and publishes `GdPlanningAI-X.Y.Z.zip` with the freshly built libraries; `pr-cache-cleanup.yml` drops a closed PR's caches.
-
-______________________________________________________________________
-
-## 9. Documentation map
-
-| Doc                                | Purpose                                                              |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `README.md`                        | What GdPlanningAI is, installation, examples, credits.               |
-| `docs/AUTHORING_GUIDE.md`          | How to write actions, goals, preconditions and object data.          |
-| `docs/EXAMPLES.md`                 | What each demo scene shows and which scripts to read.                |
-| `docs/ALGORITHM.md`                | How the planner searches, with pseudocode of the engine.             |
-| `docs/API.md`                      | The public API: every class and signature, generated (`make api`).   |
-| `docs/ARCHITECTURE.md`             | Class diagrams, generated from `docs/generated/` (`make docs`).      |
-| `docs/BEHAVIORS.md`                | What the addon promises, each behavior with the tests that prove it. |
-| `docs/CODEBASE_OVERVIEW.md`        | This file: where things live, building and testing.                  |
-| `docs/DOCUMENTATION_GUIDELINES.md` | Comment and docstring style.                                         |
-
-A good reading order for a new contributor: this file, then ALGORITHM.md, then EXAMPLES.md for a concrete end-to-end picture.
+- `make necro` checks every file against `necro.yaml`: formatters, linters, Godot compile errors, and the house rules in `scripts/`. `make necro-fix` applies the fixes it can. The Godot rules need the built library and `make addons-install`.
+- `necro/header.txt` is the license header every source file opens with; `make necro-fix` writes it.
+- Commit hooks are in `.pre-commit-config.yaml` (run with prek) and CI in `.github/workflows/`. Tests are run by hand and in CI.
+- `project.godot` is the dev project, with no main scene: run scenes directly.
