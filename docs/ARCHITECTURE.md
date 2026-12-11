@@ -1,10 +1,10 @@
 # Architecture
 
-The diagrams below are generated from `docs/generated/*.mmd` and embedded here. For exact signatures see [API.md](API.md); the diagrams show shortened names for readability.
+Class diagrams of the addon. Each one is written in `docs/generated/*.mmd`, and `make docs` embeds it here. [API.md](API.md) has the exact signatures.
 
 ## Overview — [architecture-overview.mmd](generated/architecture-overview.mmd)
 
-Shows the main classes and how they relate, without methods. Use it to see which subsystem owns what before reading the detailed diagrams.
+The main classes and how they relate. Use it to see which part owns what.
 
 ```mermaid
 classDiagram
@@ -22,7 +22,7 @@ classDiagram
 
 ## Authoring — [architecture-authoring.mmd](generated/architecture-authoring.mmd)
 
-Shows the classes you extend and how a behavior config wires them to an agent. Classes marked \<<extension point>> are meant to be subclassed.
+The classes you extend, and how a behavior config adds them to an agent. Classes marked \<<extension point>> are meant to be subclassed.
 
 ```mermaid
 classDiagram
