@@ -10,7 +10,7 @@ ______________________________________________________________________
 
 | Path                | Purpose                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `addons/`           | The plugin itself: `addons/GdPlanningAI/` is the installable addon.                                                          |
+| `addons/`           | The plugin. `addons/GdPlanningAI/` is the installable addon.                                                                 |
 | `docs/`             | Project documentation (listed in the README).                                                                                |
 | `examples/`         | Demo scenes (2D hunger and campfire, 3D campfire, character showcase).                                                       |
 | `script_templates/` | Godot script templates for subclassing `Action`, `Goal`, `GdPAIObjectData`, and others.                                      |
