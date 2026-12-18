@@ -4,13 +4,13 @@ How to write goals, actions, world objects and behavior configs. It assumes you 
 
 ## How Planning Works
 
-You describe what matters, not the order of steps. The planner starts from a goal's desired state and searches backward for actions whose effects reach it. It then looks for earlier actions that meet those actions' needs.
+You write goals and actions, and the planner decides their order. It starts from a goal's desired state and searches backward for actions whose effects reach it. It then looks for earlier actions that meet those actions' needs.
 
 Prefer built-in preconditions. The planner evaluates them natively during the search. A custom callable makes the planner call back into GDScript for every candidate, which is slower and harder to debug. Built-ins cover any property on the agent blackboard, the world blackboard, or a world object in a known group.
 
 ## Goals
 
-A goal does two things. It returns a reward that grows with urgency, and it declares the state that counts as done.
+A goal returns a reward that grows with urgency, and it declares the state that counts as done.
 
 The reward is computed once per plan request. A hunger goal returns the current hunger (0 to 100), so a starving agent eats before it wanders. A fire goal returns a fixed reward while any campfire is low on fuel and zero otherwise, so a healthy fire is ignored.
 
@@ -20,7 +20,7 @@ Use `Precondition.custom(callable)` only when no built-in can express the check,
 
 ## Actions
 
-An action declares how the planner should treat it, plus the code that runs it in the game.
+An action has hooks for the planner and the code that runs it in the game.
 
 **Validity checks** decide whether the action is offered at all. They run once, against the starting state. The planner never chains to meet them. Use `Precondition.object_is_valid(ref)` to check that an object still exists, and avoid custom callables here.
 
@@ -30,7 +30,7 @@ An action declares how the planner should treat it, plus the code that runs it i
 
 **Provisions** are what the action gives later actions. `binding("held_item", "wood")` binds an item id. `fact("is_food", [])` states a tag. `fact_wildcard("at_target")` meets any `at_target` requirement and binds its location. `GoToAction` provides it.
 
-An action often states one need both ways. The requirement lets the planner find a supplier, and the precondition checks the result.
+An action often declares a need as both a requirement and a precondition. The requirement lets the planner find an action that supplies it, and the precondition checks the result.
 
 **Simulation** (`simulate_effect`) applies the action's effect to copies of the blackboards during the search.
 
@@ -38,7 +38,7 @@ An action often states one need both ways. The requirement lets the planner find
 - Its property names must match the ones in goal and action preconditions. That is how the planner links actions.
 - When an action uses up a binding, clear it, for example `agent_bb.set_property("held_item", "")`. The planner then knows something earlier must provide it again.
 - When a requirement is not bound yet during the backward search, simulate a modest, optimistic effect. `EatHeldFood` before the pickup is an example. The planner sees that the action helps, and the forward check rejects the plan if the real value differs.
-- When the outcome is only known at run time, do not invent one. Wander picks its target when it runs, so its simulation only sets `wandered`, and the goal checks that flag. Later steps are then never priced from a position the agent will not reach.
+- When the outcome is only known at run time, do not invent one. Wander picks its target when it runs, so its simulation only sets `wandered`, and the goal checks that flag. This keeps the planner from pricing later steps from a position the agent never reaches.
 - Treat objects stored on the blackboard as read-only. The copies hold live handles to the real objects, so a change reaches the real object and every other agent's search. Copy the values you need onto the blackboard, or expose them as `GdPAIObjectData` sim properties.
 
 **Cost** is what the planner minimises. Return a constant or a distance estimate from the copies. Like simulation, it is synchronous and must not touch the scene tree. Return `INF` to rule the action out for now. `AddFuelAction` does this when the fire is full.
@@ -57,7 +57,7 @@ An action often states one need both ways. The requirement lets the planner find
 - `copy` reads from `{"object": uid, "prop": p}` or `{"binding": name, "prop": p}`. A binding such as `at_target` resolves to a world object. It writes to `{"agent": p}`, `{"agent_group": group, "prop": p}` or `{"object": uid, "prop": p}`. A copy that cannot resolve does nothing.
 - `GdPAIPlanScheduler.get_effect_dispatch_stats()` counts native effects against GDScript fallbacks.
 
-Requirements say what an action needs, and provisions say what it gives. The planner picks which action supplies each need and places the supplier just before the first action that needs it. You rarely think about order.
+Requirements say what an action needs, and provisions say what it gives. The planner picks which action supplies each need and places it just before the first action that needs it, so you rarely need to order actions yourself.
 
 ## Threading and Timing Rules
 
@@ -66,7 +66,7 @@ All hooks run on the main thread.
 | Hook                                                                         | When                                                            | Scene tree?                    |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------ |
 | `get_*` on actions, goal hooks, `get_provided_actions`, `get_sim_properties` | Once per plan request                                           | Yes, keep cheap                |
-| `get_cost`, `simulate_effect`, custom preconditions                          | Many times per search                                           | No: snapshots only, no `await` |
+| `get_cost`, `simulate_effect`, custom preconditions                          | Many times per search                                           | No. Snapshots only, no `await` |
 | `pre_perform_action`                                                         | Once per action when a plan starts, before any `perform_action` | Yes                            |
 | `perform_action`                                                             | Every frame while the action is current                         | Yes                            |
 | `post_perform_action`                                                        | Once per action when the plan ends or is replaced               | Yes                            |
@@ -89,11 +89,11 @@ An offered action usually requires `at_target` for the object's location. It may
 
 A `GdPAIBehaviorConfig` bundles goals, actions and property updaters into a reusable module. Its `_populate(goals, actions, updaters)` appends to the arrays it is given.
 
-A `GdPAIAgentConfig` resource lists behavior configs, and the agent merges them all. Actions are not deduplicated, so two behaviors that each add a `GoToAction` give the agent two. Two behaviors must not write the same property, or they fight over it. You assign the config in the inspector, with no code.
+A `GdPAIAgentConfig` resource lists behavior configs, and the agent merges them all. Actions are not deduplicated, so two behaviors that each add a `GoToAction` give the agent two. Two behaviors must not write the same property, because each would overwrite the other's value. You assign the config in the inspector, with no code.
 
 ## Built-in Base Classes
 
-The addon's base classes are listed in [API.md](API.md). The ones with settings to know:
+[API.md](API.md) lists all the addon's base classes. These ones have settings worth knowing.
 
 **GdPAIAgentConfig** holds the behavior configs, the planning strategy, the search budgets and the blackboard plan.
 
@@ -124,7 +124,7 @@ Call `GdPAIAutoload.get_scheduler().set_log_level(3)` for Debug. It adds search 
 
 `GdPAIAutoload.get_scheduler().get_engine_version()` returns the Rust library's version. The autoload warns at startup if it differs from `plugin.cfg`, which means the library is stale.
 
-Common symptoms:
+These are the common symptoms and their causes.
 
 - **Empty plan, goal not met.** No action provides a needed provision, or validity checks filter out every action. Check that provisions match requirements exactly, in kind (binding or fact) and in group names.
 - **Plan fails at run time.** `perform_action` does something different from `simulate_effect`. Keep them in step, because the simulation is the planner's model of the game.
