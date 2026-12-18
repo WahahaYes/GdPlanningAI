@@ -131,7 +131,7 @@ These are the common symptoms and their causes.
 - **Wrong action chosen.** A cost does not reflect the real expense, or a missing precondition lets an invalid action look cheaper.
 - **Plan too deep, or cycles.** A requirement chain has no provider, and `GdPAIAgentConfig.max_recursion` cuts it off. Add the missing provision or fix the requirement.
 
-## Quick Reference: Built-in Preconditions
+## Built-in Precondition Reference
 
 | Target                   | Operations                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -141,7 +141,7 @@ These are the common symptoms and their causes.
 
 Build them with factories such as `Precondition.agent_property_less_than("hunger", 15)` and `Precondition.world_object_property_at_least("CampfireObject", "current_fuel", 60)`.
 
-## Quick Reference: Requirement / Provision Constructors
+## Requirement and Provision Reference
 
 | Need            | Requirement                       | Provided By                                                            |
 | --------------- | --------------------------------- | ---------------------------------------------------------------------- |

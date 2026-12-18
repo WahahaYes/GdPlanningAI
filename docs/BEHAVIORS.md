@@ -62,7 +62,7 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 This is tested at the unit level, because the built-in precondition evaluator is an algorithmic kernel.
 
-**Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#quick-reference-built-in-preconditions). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
+**Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#built-in-precondition-reference). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
 
 **Proved by:** `addons/GdPlanningAI/rust/src/plan_types.rs` (one table shared by the planner and the goal pre-filter), `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
 

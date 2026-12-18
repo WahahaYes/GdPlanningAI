@@ -151,7 +151,7 @@ The scheduler registers each `Callable` in a per-job `callable_registry`, and th
 
 ______________________________________________________________________
 
-## 7. Worked example: GoTo -> PickUp -> EatHeldFood
+## 7. Worked example of GoTo -> PickUp -> EatHeldFood
 
 In the hunger examples, this chain meets the hunger goal. Suppose the agent is hungry (hunger = 60) and not near a banana.
 
