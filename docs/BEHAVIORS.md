@@ -54,13 +54,13 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 ### `custom-preconditions-decide`
 
-**Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected: false prunes the branch, and the callable is asked again in the state just before the action when the plan is verified.
+**Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected. False prunes the branch. When the plan is verified, the callable is asked again in the state just before the action.
 
 **Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom-preconditions-decide.toml`, `addons/GdPlanningAI/rust/src/planner/expander.rs` (callbacks in flight per candidate)
 
 ### `precondition-semantics`
 
-Unit tier: the built-in precondition evaluator is an algorithmic kernel.
+This is tested at the unit level, because the built-in precondition evaluator is an algorithmic kernel.
 
 **Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#quick-reference-built-in-preconditions). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
 
@@ -156,7 +156,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `search-is-debuggable`
 
-**Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it; at Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
+**Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it. At Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
 
 **Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/debug_tree.rs` (deep chains), `addons/GdPlanningAI/rust/src/logger.rs` (level values), `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
 
