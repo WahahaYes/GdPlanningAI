@@ -1,34 +1,34 @@
 # GdPlanningAI Examples
 
-Seven demo scenes. This page says how to run them, which order to read them in, and what each one adds. Each script's class doc says what the script is for.
+This page covers the seven demo scenes. It says how to run them, which order to read them in, and what each one adds. Each script's class doc says what the script is for.
 
 ## Running
 
 1. From a clone, build the Rust library for your platform once with `make -C addons/GdPlanningAI/rust build-release`. The examples zip on each release already has it.
 1. Open this project in Godot 4.7, the version pinned in `global.json`. The examples use `TileMapLayer`, which needs Godot 4.3 or newer, so they need more than the addon's 4.2 floor.
-1. Enable the addon under Project → Project Settings → Plugins → "GdPlanningAI".
-1. Open any `.tscn` at the top of `examples/` and press **Play Scene** (F6). The project has no main scene, so F5 does nothing.
+1. Enable the addon under **Project > Project Settings > Plugins > GdPlanningAI**.
+1. Open any `.tscn` at the top of `examples/` and press **Run Current Scene** (F6). The project has no main scene, so F5 does nothing.
 
 ## Reading Order
 
 Each scene adds one idea to the one before.
 
-1. **hunger_basic_2d.tscn**. One NPC with one need. A behavior config bundles a goal, actions and a property updater. Hunger slowly outranks wandering, and a plan is a Go To plus an interaction. Open `behaviors/hunger/`, `behaviors/wander/`, `objects/fruit_tree/` and `objects/holdable/`.
-1. **hunger_multi_agent_2d.tscn** and **hunger_stress_test_2d.tscn**. More NPCs from the same prefab. Each plans on its own, and they may compete for food (see Contention below). The stress test sets `agent_count = 5`, below the spawner's default of 20. Raise it to load the planner. Open `shared/many_agents_spawner.gd`.
-1. **campfire_2d.tscn**. Two goals and a held item. Requirements and provisions chain through one held-item slot. Objects offer their own actions, and an infinite cost works as a gate. Open `behaviors/campfire/`, `objects/campfire/`, `objects/wood_pile/` and `objects/potato/`.
-1. **campfire_3d.tscn**. The same logic in 3D. Only the body, avoidance and navmesh setup change. Open `source_3d/assets/agent/nav_controller_3d.gd`.
-1. **campfire_large_3d.tscn**. Six NPCs and three fires. The spawner's `agents_per_campfire = 2` gives each pair a home fire, by pointing their `MaintainFireGoal` at a group for that fire. Tab and Shift+Tab switch which NPC the camera follows. Open `shared/many_agents_spawner_3d.gd` and `behaviors/campfire/maintain_fire_goal.gd`.
-1. **agent_showcase_3d.tscn**. Presentation only, with planning off. NPCs show skins, animations and carried props. Open `source_3d/assets/agent/`.
+1. **hunger_basic_2d.tscn** has one NPC with one need. A behavior config bundles a goal, actions and a property updater. Hunger slowly outranks wandering, and a plan is a Go To plus an interaction. Open `behaviors/hunger/`, `behaviors/wander/`, `objects/fruit_tree/` and `objects/holdable/`.
+1. **hunger_multi_agent_2d.tscn** and **hunger_stress_test_2d.tscn** spawn more NPCs from the same prefab. Each plans on its own, and they may compete for food (see Contention below). The stress test sets `agent_count = 5`, below the spawner's default of 20. Raise it to load the planner. Open `shared/many_agents_spawner.gd`.
+1. **campfire_2d.tscn** adds a second goal and a held item. Requirements and provisions chain through one held-item slot. Objects offer their own actions, and an infinite cost works as a gate. Open `behaviors/campfire/`, `objects/campfire/`, `objects/wood_pile/` and `objects/potato/`.
+1. **campfire_3d.tscn** runs the same logic in 3D. Only the body, avoidance and navmesh setup change. Open `source_3d/assets/agent/nav_controller_3d.gd`.
+1. **campfire_large_3d.tscn** has six NPCs and three fires. The spawner's `agents_per_campfire = 2` gives each pair a home fire, by pointing their `MaintainFireGoal` at a group for that fire. Tab and Shift+Tab switch which NPC the camera follows. Open `shared/many_agents_spawner_3d.gd` and `behaviors/campfire/maintain_fire_goal.gd`.
+1. **agent_showcase_3d.tscn** is presentation only, with planning off. NPCs show skins, animations and carried props. Open `source_3d/assets/agent/`.
 
 ## How Plans Form
 
 Plans form backward from the goal, through requirements and provisions.
 
 ```
-Banana:        GoTo → Pick Up Item → Eat Held Food
-Tree shake:    GoTo → Shake Tree                    (cost 10, so real food wins)
-Fire:          GoTo → Pick Up Wood → GoTo → Add Fuel
-Cook and eat:  GoTo → Dig Potato → GoTo → Cook Potato → Eat Held Food
+Banana        GoTo -> Pick Up Item -> Eat Held Food
+Tree shake    GoTo -> Shake Tree                    (cost 10, so real food wins)
+Fire          GoTo -> Pick Up Wood -> GoTo -> Add Fuel
+Cook and eat  GoTo -> Dig Potato -> GoTo -> Cook Potato -> Eat Held Food
 ```
 
 - Shake Tree's simulated effect lowers hunger directly. It does not model the fruit that falls. The next plan picks the fruit up.
@@ -51,7 +51,7 @@ Cook and eat:  GoTo → Dig Potato → GoTo → Cook Potato → Eat Held Food
 
 | Domain    | Agent Property               | World Object Property              |
 | --------- | ---------------------------- | ---------------------------------- |
-| Hunger    | `hunger` (0–100)             | `hunger_value` on `FoodObject`     |
+| Hunger    | `hunger` (0 to 100)          | `hunger_value` on `FoodObject`     |
 | Campfire  | (none)                       | `current_fuel` on `CampfireObject` |
 | Inventory | `held_item` (String)         | `item_id` on `HoldableObject`      |
 | Location  | `GdPAILocationData` on agent | `GdPAILocationData` on object      |
@@ -65,11 +65,11 @@ Cook and eat:  GoTo → Dig Potato → GoTo → Cook Potato → Eat Held Food
 
 ## Debug Text
 
-Every example shows debug text, a label over each NPC and object. The 3D scenes also show a controls guide in the top-left corner. One switch hides all of it, for screenshots or recordings.
+Every example shows debug text as a label over each NPC and object. The 3D scenes also show a controls guide in the top-left corner. One switch hides all of it for screenshots or recordings.
 
 - In the editor, untick **Show Debug Text** on the scene's `CameraRig` (3D) or `DebugTextSwitch` (2D).
 - While running, press **H**.
-- From code, call `DebugText.set_shown(get_tree(), false)`, before or after the scene loads. Labels spawned later follow the switch. A single label can still be shown or hidden with its own `visible`. The switch only touches labels when it changes or when they spawn.
+- From code, call `DebugText.set_shown(get_tree(), false)`, before or after the scene loads. Labels spawned later follow the switch. The switch sets labels only when it changes and when they spawn. Between those times, a single label can be shown or hidden with its own `visible`.
 
 ## Look
 
