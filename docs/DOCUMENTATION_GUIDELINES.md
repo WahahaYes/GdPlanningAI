@@ -1,19 +1,21 @@
 # Documentation Guidelines
 
-How code is documented in GdPlanningAI. `make necro` checks the mechanical rules (comment borders, doc length, the `:=` ban, spacing and formatting); this page covers the conventions behind them.
+How code is documented in GdPlanningAI. `make necro` checks the mechanical rules, such as comment borders, doc length, the `:=` ban, spacing and formatting. This page covers the conventions behind them.
 
 ## Principles
 
-- **Keep docs short.** Names and types carry most of the meaning. Say what a reader can't see from the signature (contracts, gotchas, why) and skip docs that only restate a name.
-- **Hard limits** on each contiguous doc block, examples included: **10 lines** for a file, class or type header (`##` after `extends`, `//!`, or `///` on a struct, enum or trait), **6 lines** for anything else. Longer explanations belong in `docs/`, worked examples in `examples/`.
-- **No decorative headers.** Never use comment borders as section headers; a file that needs sections should be split. Use docstrings for documentation and plain comments for implementation notes.
+- **Keep docs short.** Names and types carry most of the meaning. Say what a reader cannot see from the signature, such as contracts, gotchas and reasons. Skip docs that only restate a name.
+- **Hard limits.** A file, class or type header may run 10 lines. That covers `##` after `extends`, `//!`, and `///` on a struct, enum or trait. Any other doc block may run 6 lines. Examples count toward the limit. Longer explanations belong in `docs/`, and worked examples in `examples/`.
+- **Plain technical English.** Write short, direct sentences in docs and comments. Avoid colons, semicolons and dashes inside sentences, and split the sentence instead. Prefer full sentences to fragments, and state facts plainly without marketing words.
+- **No decorative headers.** Never use comment borders as section headers. Split a file that needs sections instead. Use docstrings for documentation and plain comments for implementation notes.
 
 ## GDScript
 
 - Put the class docstring (`##`) right after `class_name` / `extends`. Document `@export` and significant variables with `##` directly above, by meaning rather than implementation.
 - Document functions whose signature doesn't say it all.
 - Mark implementations of base-class contracts (`Action.get_cost()`, `Goal.get_reward()`) with `# Override`.
-- Always annotate types explicitly; never infer with `:=`.
+- Always annotate types. Never infer them with `:=`.
+- Cross-reference with Godot's BBCode tags, such as `[ClassName]`, `[member name]`, `[param name]` and `[code]...[/code]`.
 
 ```gdscript
 class_name MyAction
@@ -33,8 +35,8 @@ func get_cost(_agent_blackboard: GdPAIBlackboard, _world_state: GdPAIBlackboard)
 
 ## Rust
 
-- Use `//!` at the top of a file for its purpose and public surface, and `///` on items. Cross-reference with `` [`TypeName`] `` (or `` [`crate::mod::Type`] ``).
-- Prefer private by default; make `pub` explicit.
+- Use `//!` at the top of a file for its purpose and public surface, and `///` on items. Cross-reference with `` [`TypeName`] `` or `` [`crate::mod::Type`] ``.
+- Keep items private unless they need `pub`.
 
 ```rust
 //! Background planning on [`BlackboardSnapshot`]s, answering callbacks over [`CallbackRequest`] channels.
@@ -42,13 +44,3 @@ func get_cost(_agent_blackboard: GdPAIBlackboard, _world_state: GdPAIBlackboard)
 /// One planning job's search; moved between the worker and the main thread, never shared.
 pub struct PlannerEngine { /* ... */ }
 ```
-
-## Docstring tags
-
-| Language | Tag                                        | Purpose                    |
-| -------- | ------------------------------------------ | -------------------------- |
-| GDScript | `[ClassName]`, `[member name]`             | Type and member references |
-| GDScript | `[param name]`                             | Parameter reference        |
-| GDScript | `[code]...[/code]`, `[b]...[/b]`           | Inline code, emphasis      |
-| GDScript | `[br]`                                     | Line break                 |
-| Rust     | `` [`Type`] ``, `` [`crate::mod::Type`] `` | Type cross-reference       |

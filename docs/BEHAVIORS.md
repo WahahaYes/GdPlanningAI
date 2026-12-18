@@ -1,10 +1,10 @@
 # Behaviors
 
-What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and the tests that prove it; planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/<slug>.toml`, example scenes are cases in `test/scenarios/scenes.cfg`. Every test proves one entry. A unit test that names none must test an algorithmic kernel and say why.
+What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and the tests that prove it. Planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/<slug>.toml`. Example scenes are cases in `test/scenarios/scenes.cfg`. Every test proves one entry. A unit test that names none must test an algorithmic kernel and say why.
 
 A bug fix adds a case to the test of the behavior it broke. If no entry fits, add the entry first.
 
-`make necro` (and the commit hook) fails when a listed path is gone, or a test file, fixture or scene case has no entry.
+`make necro` and the commit hook fail when a listed path is gone, or a test file, fixture or scene case has no entry.
 
 ## Planning results
 
@@ -42,7 +42,7 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 ### `requirements-chain-through-provisions`
 
-**Scenario:** Given an action that requires a binding or fact, when the agent plans, then an action providing it is placed before it: `binding` meets `binding_exists`, `binding_equals` and (for objects in the group) `binding_in_set`, and `fact_wildcard("at_target")` meets every `at_target` fact, so Go To is planned in for each interaction. Provisions that already hold need no action.
+**Scenario:** Given an action that requires a binding or fact, when the agent plans, then an action that provides it is placed before it. `binding` meets `binding_exists`, `binding_equals` and, for objects in the group, `binding_in_set`. `fact_wildcard("at_target")` meets every `at_target` fact, so Go To is planned in for each interaction. A provision that already holds needs no action.
 
 **Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/requirements-chain-through-provisions.toml`, `addons/GdPlanningAI/rust/src/requirement.rs` (group membership), `test/integration/test_requirements_provisions.gd`
 
@@ -54,15 +54,15 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 ### `custom-preconditions-decide`
 
-**Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected: false prunes the branch, and the callable is asked again in the state just before the action when the plan is verified.
+**Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected. False prunes the branch. When the plan is verified, the callable is asked again in the state just before the action.
 
 **Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom-preconditions-decide.toml`, `addons/GdPlanningAI/rust/src/planner/expander.rs` (callbacks in flight per candidate)
 
 ### `precondition-semantics`
 
-Unit tier: the built-in precondition evaluator is an algorithmic kernel.
+This is tested at the unit level, because the built-in precondition evaluator is an algorithmic kernel.
 
-**Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#quick-reference-built-in-preconditions): ints and floats compare across types, floats within a tolerance, a missing property equals `null` and `""`, and a group check holds if any object in the group matches.
+**Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#built-in-precondition-reference). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
 
 **Proved by:** `addons/GdPlanningAI/rust/src/plan_types.rs` (one table shared by the planner and the goal pre-filter), `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
 
@@ -108,7 +108,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `plan-delivery-observed`
 
-**Scenario:** Given a finished plan, successful or not, when the agent installs it, then `plan_delivered` fires once with its success, the goal it serves, the plan as actions and its cost, `get_current_action()` returns the action at the current step or `null` before the plan starts, and `is_waiting_for_plan()` is true only while a request is in flight.
+**Scenario:** Given a finished plan, successful or not, when the agent installs it, then `plan_delivered` fires once with its success, its goal, the plan as actions and its cost. `get_current_action()` returns the action at the current step, or `null` before the plan starts. `is_waiting_for_plan()` is true only while a request is in flight.
 
 **Proved by:** `test/unit/test_plan_delivery.gd`
 
@@ -122,7 +122,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `goto-arrives-or-replans`
 
-**Scenario:** Given an agent walking to a target with Go To, when it gets stuck (stops moving, or keeps moving without its path getting shorter), then it counts as arrived near the end of its path and fails otherwise, so the agent replans. In a plan with several Go Tos, each walks to its own target when its step runs.
+**Scenario:** Given an agent walking to a target with Go To, when it gets stuck, then it counts as arrived if it is near the end of its path, and otherwise fails so the agent replans. Stuck means it stops moving, or keeps moving without its path getting shorter. In a plan with several Go Tos, each walks to its own target when its step runs.
 
 **Proved by:** `test/unit/test_goto_action.gd`
 
@@ -136,7 +136,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `example-agents-live`
 
-**Scenario:** Given an example scene, when it runs headless, then it loads and settles, the hunger agent eats, the campfire agent fuels its fire and eats a cooked potato, agents in the large scene pair up on their home fires, and in the long runs every agent finishes plans, nobody starves and every fire keeps burning.
+**Scenario:** Given an example scene, when it runs headless, then it loads and settles. The hunger agent eats. The campfire agent fuels its fire and eats a cooked potato. Agents in the large scene pair up on their home fires. In the long runs every agent finishes plans, nobody starves and every fire keeps burning.
 
 **Proved by:** `test/scenarios/scenes.cfg`, `test/integration/test_example_scenes.gd`
 
@@ -148,7 +148,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `example-scenes-present`
 
-**Scenario:** Given a 3D example scene, when it runs, then the camera rig cycles agents and shows its controls, single-agent scenes omit switching, one debug-text switch hides the guide and every label, and a burnt-out flame is hidden. Given a 2D example scene, the same switch hides and shows its labels.
+**Scenario:** Given a 3D example scene, when it runs, then the camera rig cycles agents and shows its controls. Single-agent scenes leave out switching. One debug-text switch hides the guide and every label, and a burnt-out flame is hidden. Given a 2D example scene, the same switch hides and shows its labels.
 
 **Proved by:** `test/integration/test_example_scenes.gd`, `test/integration/test_campfire_flame_3d.gd`, `test/scenarios/scenes.cfg`
 
@@ -156,7 +156,7 @@ Unit tier: the built-in precondition evaluator is an algorithmic kernel.
 
 ### `search-is-debuggable`
 
-**Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it; at Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
+**Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it. At Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
 
 **Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/debug_tree.rs` (deep chains), `addons/GdPlanningAI/rust/src/logger.rs` (level values), `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
 
