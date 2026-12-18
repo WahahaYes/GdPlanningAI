@@ -6,6 +6,7 @@ How code is documented in GdPlanningAI. `make necro` checks the mechanical rules
 
 - **Keep docs short.** Names and types carry most of the meaning. Say what a reader cannot see from the signature, such as contracts, gotchas and reasons. Skip docs that only restate a name.
 - **Hard limits.** A file, class or type header may run 10 lines. That covers `##` after `extends`, `//!`, and `///` on a struct, enum or trait. Any other doc block may run 6 lines. Examples count toward the limit. Longer explanations belong in `docs/`, and worked examples in `examples/`.
+- **Plain technical English.** Write short, direct sentences in docs and comments. Avoid colons, semicolons and dashes inside sentences, and split the sentence instead. Prefer full sentences to fragments, and state facts plainly without marketing words.
 - **No decorative headers.** Never use comment borders as section headers. Split a file that needs sections instead. Use docstrings for documentation and plain comments for implementation notes.
 
 ## GDScript
