@@ -13,7 +13,7 @@ GdPlanningAI is a backward-chaining GOAP planner. It starts from a goal, finds a
 1. **Symbolic.** Requirements (what an action needs) are matched to provisions (what an action offers), such as `fact("is_food", [])` or `binding("held_item", item_id)`. Backward chaining happens here. It is fast because it is pattern matching.
 1. **Simulation.** Each candidate chain is replayed forward on copies of the blackboards, with real costs, effects and custom preconditions. This decides whether the chain becomes a plan.
 
-Symbolic matching alone is not enough. A binding can match while the cost rules the action out, or an effect can break a later action's preconditions. So every candidate found backward is checked forward.
+Every candidate found backward is also checked forward, because symbolic matching misses some failures. A binding can match while the cost rules the action out, or an effect can break a later action's preconditions.
 
 Preconditions must hold before an action runs, so an action's own effect never meets its own preconditions. The forward check tests each action's preconditions against the state just before it. A chain that only works because an action fixes its own precondition is rejected.
 
@@ -25,7 +25,7 @@ A job's search (`step_search`) works through a priority queue of `PlanBranch`es.
 
 Each open need is attached to a position, the chain index of the action that consumes it. The need must hold just before that action runs. Goal preconditions sit at `chain.len()`, the final state.
 
-### Phase 1: backward discovery (`Searching`)
+### Phase 1, backward discovery (`Searching`)
 
 The expander (`find_candidates`) proposes actions that could meet a branch's open requirements and preconditions.
 
@@ -38,7 +38,7 @@ A wildcard action is considered once per matching pair of requirement and provis
 
 Each kept candidate is inserted before the earliest action that consumes what it provides. If it only serves the goal, it goes last. It clears every open requirement identical to the one it met and adds its own needs. Needs that are already open, or already true in the initial state, are skipped. The new branch is queued. When a branch has no open needs left, it moves to `Verifying`.
 
-### Phase 2: forward verification (`Verifying`)
+### Phase 2, forward verification (`Verifying`)
 
 `process_simulation` replays the chain from the initial state, one step per queue pop.
 
