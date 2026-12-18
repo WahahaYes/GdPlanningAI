@@ -2,9 +2,9 @@
 
 Class diagrams of the addon. Each one is written in `docs/generated/*.mmd`, and `make docs` embeds it here. [API.md](API.md) has the exact signatures.
 
-## Overview — [architecture-overview.mmd](generated/architecture-overview.mmd)
+## Overview
 
-The main classes and how they relate. Use it to see which part owns what.
+The main classes and how they relate, from [architecture-overview.mmd](generated/architecture-overview.mmd). Use it to see which part owns what.
 
 ```mermaid
 classDiagram
@@ -20,9 +20,9 @@ classDiagram
     GdPAIAgentConfig -- GdPAIBehaviorConfig : bundles behaviors via
 ```
 
-## Authoring — [architecture-authoring.mmd](generated/architecture-authoring.mmd)
+## Authoring
 
-The classes you extend, and how a behavior config adds them to an agent. Classes marked \<<extension point>> are meant to be subclassed.
+The classes you extend, and how a behavior config adds them to an agent, from [architecture-authoring.mmd](generated/architecture-authoring.mmd). Classes marked \<<extension point>> are meant to be subclassed.
 
 ```mermaid
 classDiagram
