@@ -60,11 +60,9 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 ### `precondition-semantics`
 
-This is tested at the unit level, because the built-in precondition evaluator is an algorithmic kernel.
-
 **Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#built-in-precondition-reference). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
 
-**Proved by:** `addons/GdPlanningAI/rust/src/plan_types.rs` (one table shared by the planner and the goal pre-filter), `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
+**Proved by:** `addons/GdPlanningAI/rust/tests/builtin_preconditions.rs`, `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
 
 ## Scheduling
 
@@ -158,7 +156,7 @@ This is tested at the unit level, because the built-in precondition evaluator is
 
 **Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it. At Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/debug_tree.rs` (deep chains), `addons/GdPlanningAI/rust/src/logger.rs` (level values), `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
 
 ### `engine-matches-addon`
 

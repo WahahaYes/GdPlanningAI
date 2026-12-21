@@ -2,9 +2,9 @@
 // Copyright 2025 Ethan Wilson
 // https://github.com/WahahaYes/GdPlanningAI
 
-//! `search-is-debuggable`: at [`LogLevel::Info`] plans complete and `TreeDump::summary` reports
-//! branch counts without recording a tree; at [`LogLevel::Debug`] `TreeDump::format` produces
-//! the full `PLANNER SEARCH TREE` dump.
+//! Log levels and the search tree: at [`LogLevel::Info`] plans complete and `TreeDump::summary`
+//! reports branch counts without recording a tree; at [`LogLevel::Debug`] `TreeDump::format`
+//! produces the full `PLANNER SEARCH TREE` dump.
 
 mod common;
 use common::{
@@ -252,4 +252,85 @@ fn verification_requirement_failure_is_recorded_on_tree() {
         "failed requirement must be attributed on the tree node, got:\n{}",
         dump
     );
+}
+
+/// `GdPAIPlanScheduler.set_log_level` takes the GDScript level number; numbers past Debug
+/// read as Debug.
+#[test]
+fn level_numbers_match_the_gdscript_levels() {
+    let levels: Vec<LogLevel> = (0..=4).map(LogLevel::from_u8).collect();
+    assert_eq!(
+        levels,
+        [
+            LogLevel::Error,
+            LogLevel::Warn,
+            LogLevel::Info,
+            LogLevel::Debug,
+            LogLevel::Debug
+        ]
+    );
+    assert_eq!(LogLevel::from_u8(255), LogLevel::Debug);
+}
+
+/// A chain as long as `max_depth` allows prints every level of the tree.
+#[test]
+fn deep_chain_prints_every_level() {
+    const STEPS: usize = 100;
+    let _guard = LEVEL_LOCK.lock().unwrap();
+    init_log_channel();
+    let previous = get_log_level();
+    set_log_level(LogLevel::Debug);
+
+    // step_i needs the fact step_(i-1) provides, and only the last step eats.
+    let fact = |i: usize| RequirementSpec::Fact {
+        fact_name: format!("f{i}"),
+        args: vec![],
+    };
+    let actions = (0..STEPS)
+        .map(|i| ActionSpec {
+            name: format!("step_{i}"),
+            cost_callable_id: None,
+            effect_callable_id: (i == STEPS - 1).then_some(0),
+            effect_spec: None,
+            preconditions: vec![],
+            validity_checks: vec![],
+            requirements: if i == 0 { vec![] } else { vec![fact(i - 1)] },
+            provisions: vec![ProvisionSpec::Fact {
+                fact_name: format!("f{i}"),
+                args: vec![],
+            }],
+            dependent_object_ids: vec![],
+        })
+        .collect();
+    let goals = vec![GoalSpec {
+        name: "satisfy_hunger".to_string(),
+        reward: 10.0,
+        desired_state: vec![PreconditionSpec::Builtin {
+            target: PreconditionTarget::Agent,
+            operation: PreconditionOp::LessThan,
+            property_name: "hunger".to_string(),
+            value: Some(VariantSnapshot::Int(30)),
+        }],
+        original_index: 0,
+    }];
+    let mut engine = PlannerEngine::new(
+        inputs(
+            actions,
+            make_agent(80),
+            create_test_world(vec![], vec![]),
+            spawn_responder(hunger_answers(1.0, 60)),
+        ),
+        EngineConfig {
+            max_depth: STEPS,
+            ..EngineConfig::default()
+        },
+    );
+    let plan = run_to_completion(&mut engine, &goals).expect("search completes");
+    let dump = engine.debug_tree().format();
+    set_log_level(previous);
+
+    assert!(plan.success);
+    assert_eq!(plan.action_chain.len(), STEPS);
+    let deepest = format!("\n{}└── Try 'step_0'", "    ".repeat(STEPS));
+    assert!(dump.contains(&deepest), "{dump}");
 }
