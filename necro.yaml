@@ -12,10 +12,12 @@ override:
   behaviors/unlisted-test:
     params:
       tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
-  # The scene runner defines a GUT test; the sources listed keep unit tests.
+  # The scene runner defines a GUT test. The sources listed keep unit tests of
+  # private kernels: the effect, precondition and requirement evaluators, the
+  # snapshot diff-back, and the scheduler's helpers, which only Godot can run.
   behaviors/test-outside-tests:
     exclude:
-      glob: ['test/integration/test_scene_scenarios.gd', 'addons/GdPlanningAI/rust/src/{effect_ir,precondition,requirement,snapshot,scheduler,logger,plan_types,debug_tree}.rs', 'addons/GdPlanningAI/rust/src/planner/{engine,expander}.rs']
+      glob: ['test/integration/test_scene_scenarios.gd', 'addons/GdPlanningAI/rust/src/{effect_ir,precondition,requirement,snapshot,scheduler}.rs']
     params:
       tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
 rules:

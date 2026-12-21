@@ -142,7 +142,7 @@ The tests are in `addons/GdPlanningAI/rust/tests/`, with helpers in `common/mod.
 - Tests build engines through `PlannerEngine::new`, as the scheduler does. A responder thread in `common` answers callbacks, so no Godot is needed.
 - Planner cases are data, one `tests/scenarios/<subject>.toml` per subject, run by `tests/scenarios.rs`. `tests/scenarios/README.md` describes the format.
 - The other test files cover what fixtures cannot express, such as time slices, budgets, cancellation, callback counts, logging and the debug tree.
-- A few states that `PlannerEngine::new` cannot reach are tested in `#[cfg(test)]` modules beside the code.
+- Unit tests sit beside the code only for private kernels: the effect, precondition and requirement evaluators, the snapshot diff-back, and the scheduler's helpers, which only Godot can run.
 
 ### Coverage
 
