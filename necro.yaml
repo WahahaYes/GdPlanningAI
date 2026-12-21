@@ -1,10 +1,23 @@
 # GdPlanningAI's house rules, run by necronomicon (the necro hook in
 # .pre-commit-config.yaml, with --fix). The packs carry the GDScript and Rust
-# style, gdtoolkit, and ruff and ty for scripts/; the rules below are this
-# repo's own.
+# style, gdtoolkit, ruff and ty for scripts/, and the behavior catalog's link
+# to the tests; the rules below are this repo's own.
 version: 0
-include: [necro:rust, necro:rust-style, necro:gdscript, necro:gdscript-style, necro:godot-arch, necro:python, necro:python-style]
+include: [necro:rust, necro:rust-style, necro:gdscript, necro:gdscript-style, necro:godot-arch, necro:python, necro:python-style, necro:behaviors]
 disable: [gdscript/tilemap-legacy]
+override:
+  # The test files, the same list on both rules: Rust suites and planner
+  # fixtures, GUT tests, example-scene cases. The runners execute fixtures the
+  # catalog lists; mod.rs is a helper.
+  behaviors/unlisted-test:
+    params:
+      tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
+  # The scene runner defines a GUT test; the sources listed keep unit tests.
+  behaviors/test-outside-tests:
+    exclude:
+      glob: ['test/integration/test_scene_scenarios.gd', 'addons/GdPlanningAI/rust/src/{effect_ir,precondition,requirement,snapshot,scheduler,logger,plan_types,debug_tree}.rs', 'addons/GdPlanningAI/rust/src/planner/{engine,expander}.rs']
+    params:
+      tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
 rules:
   effect-spec:
     command: uv run scripts/check_effect_spec.py
@@ -12,12 +25,6 @@ rules:
     message: An example Action has no native effect spec
     why: Example scenes must plan on the native effect IR; an Action under examples/ (or goto_action.gd) that overrides simulate_effect without a non-empty get_effect_spec silently falls back to GDScript callbacks.
     fix: Override get_effect_spec with the effects simulate_effect applies; a conditional `return []` for a freed object is fine, an unconditional one isn't.
-  behavior-catalog:
-    # No files: filter: it must notice a deleted test, which a narrowed run drops.
-    command: uv run scripts/check_behaviors.py
-    message: Behavior catalog and tests disagree
-    why: docs/BEHAVIORS.md is the contract between documented behavior and its proof; a dangling slug or path means a behavior with no test or a test with no entry.
-    fix: Add the missing `**Proved by:**` entry or the missing test/fixture, then `make necro`.
   godot-floor:
     command: uv run scripts/check_godot_floor.py
     files: '^addons/GdPlanningAI/(rust/Cargo\.toml|gdplanningai\.gdextension)$'
