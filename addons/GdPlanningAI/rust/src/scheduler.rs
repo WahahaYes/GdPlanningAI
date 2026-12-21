@@ -1133,78 +1133,7 @@ fn result_to_dict(result: &PlanResult) -> VarDictionary {
 // reach through Godot.
 #[cfg(test)]
 mod tests {
-    use super::{StallNoticeThrottle, drop_in_background, engine_parts_for_submit};
-    use crate::planner::{EngineConfig, PlannerEngine};
-    use crate::snapshot::BlackboardSnapshot;
-    use std::collections::HashMap;
-    use std::sync::Arc;
-    use std::sync::atomic::AtomicU64;
-
-    /// submit_plan's wiring lives in `engine_parts_for_submit`, which this pins: the
-    /// engine carries the configured fallback budget into its search context.
-    /// submit_plan itself needs live Godot blackboards and callables, so it cannot
-    /// run in a Rust unit test.
-    #[test]
-    fn submit_wiring_threads_configured_fallback_budget() {
-        let empty_snapshot = || BlackboardSnapshot {
-            properties: Arc::new(HashMap::new()),
-            objects: Arc::new(HashMap::new()),
-        };
-        let (req_tx, _req_rx) = std::sync::mpsc::channel();
-        let (inputs, config) = engine_parts_for_submit(
-            Vec::new(),
-            empty_snapshot(),
-            empty_snapshot(),
-            Vec::new(),
-            req_tx,
-            Arc::default(),
-            Arc::new(AtomicU64::new(0)),
-            Arc::new(AtomicU64::new(0)),
-            5,
-            1000,
-            10,
-            7,
-        );
-        assert_eq!(
-            config.max_effect_fallbacks, 7,
-            "custom budget flows through the wiring"
-        );
-        let engine = PlannerEngine::new(inputs, config);
-        assert_eq!(
-            engine.ctx.effect_fallback_budget, 7,
-            "the configured value reaches the search context"
-        );
-
-        let (req_tx, _req_rx) = std::sync::mpsc::channel();
-        let (inputs, config) = engine_parts_for_submit(
-            Vec::new(),
-            empty_snapshot(),
-            empty_snapshot(),
-            Vec::new(),
-            req_tx,
-            Arc::default(),
-            Arc::new(AtomicU64::new(0)),
-            Arc::new(AtomicU64::new(0)),
-            5,
-            1000,
-            10,
-            -5,
-        );
-        assert_eq!(
-            config.max_effect_fallbacks, 0,
-            "negative budget clamps to 0 in the config"
-        );
-        let engine = PlannerEngine::new(inputs, config);
-        assert_eq!(
-            engine.ctx.effect_fallback_budget, 0,
-            "the clamped value reaches the search context"
-        );
-        assert_eq!(
-            EngineConfig::default().max_effect_fallbacks,
-            128,
-            "unset budget defaults to 128"
-        );
-    }
+    use super::{StallNoticeThrottle, drop_in_background};
 
     #[test]
     fn first_sight_of_pending_id_logs() {

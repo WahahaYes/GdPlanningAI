@@ -4,8 +4,8 @@
 
 //! Planner scenarios as data: runs every case in `tests/scenarios/*.toml` through the engine's
 //! entry point, with a scripted host answering costs, effects and custom preconditions from the
-//! fixture. Each file is named after the `docs/BEHAVIORS.md` slug it proves; a case reports as
-//! `<slug>::<name>`. The format is described in `tests/scenarios/README.md`.
+//! fixture. Each file holds the cases on one subject; a case reports as `<file stem>::<name>`.
+//! The format is described in `tests/scenarios/README.md`.
 
 mod common;
 use common::{create_sim_object, run_to_completion, spawn_responder};
@@ -543,20 +543,20 @@ fn trials() -> Vec<Trial> {
     paths.sort();
     let mut trials = Vec::new();
     for path in paths {
-        let slug = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
         let text = std::fs::read_to_string(&path).expect("readable fixture");
         let fixture: Fixture = match toml::from_str(&text) {
             Ok(f) => f,
             Err(e) => {
                 let msg = format!("{}: {e}", path.display());
-                trials.push(Trial::test(format!("{slug}::parse"), move || {
+                trials.push(Trial::test(format!("{stem}::parse"), move || {
                     Err(msg.into())
                 }));
                 continue;
             }
         };
         for case in fixture.case {
-            let name = format!("{slug}::{}", case.name);
+            let name = format!("{stem}::{}", case.name);
             trials.push(Trial::test(name, move || run(&case).map_err(Failed::from)));
         }
     }

@@ -1,10 +1,8 @@
 # Behaviors
 
-What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and the tests that prove it. Planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/<slug>.toml`. Example scenes are cases in `test/scenarios/scenes.cfg`. Every test proves one entry. A unit test that names none must test an algorithmic kernel and say why.
+What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and a **Proved by:** line naming the tests and fixtures that prove it. The link runs one way, so nothing in a test or fixture refers to this file. Planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/`, and example scenes are cases in `test/scenarios/scenes.cfg`.
 
-A bug fix adds a case to the test of the behavior it broke. If no entry fits, add the entry first.
-
-`make necro` and the commit hook fail when a listed path is gone, or a test file, fixture or scene case has no entry.
+`make necro` and the commit hook check this file with necro's behaviors pack. They fail when a listed path is gone, when a test file is on no entry, or when a test is defined outside the test files. Unit tests stay beside the code only for the private kernels that `necro.yaml` names.
 
 ## Planning results
 
@@ -12,31 +10,31 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 **Scenario:** Given an unmet goal and actions whose simulated effects meet it, when the agent plans, then it gets a chain of those actions in an order where each one's preconditions hold in the state the earlier ones leave.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/plan-reaches-goal.toml`, `test/integration/test_async_planner.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/chains.toml`, `test/integration/test_async_planner.gd`
 
 ### `satisfied-goal-plans-nothing`
 
 **Scenario:** Given a goal that already holds, when the agent plans, then it gets an empty, successful plan for that goal and no search runs.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/satisfied-goal-plans-nothing.toml`, `test/integration/test_async_planner.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/satisfied_goal.toml`, `test/integration/test_async_planner.gd`
 
 ### `unreachable-goal-fails`
 
 **Scenario:** Given a goal no chain within `max_recursion` can meet (no action affects it, or a precondition nothing provides), when the agent plans, then the search ends with a failed plan instead of running on.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/unreachable-goal-fails.toml`, `test/integration/test_async_planner.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/failures.toml`, `test/integration/test_async_planner.gd`
 
 ### `cheapest-plan-wins`
 
 **Scenario:** Given several chains that meet a goal, when the agent plans, then it gets the one with the lowest total cost, even if it is longer.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/cheapest-plan-wins.toml`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/plan_cost.toml`
 
 ### `goals-by-priority`
 
 **Scenario:** Given several goals, when the agent plans, then goals are tried from the highest reward down and the first one with a plan wins.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/goals-by-priority.toml`, `addons/GdPlanningAI/rust/src/planner/engine.rs` (goal switch with stale nodes queued)
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/goal_priority.toml`
 
 ## Chaining and verification
 
@@ -44,27 +42,25 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 **Scenario:** Given an action that requires a binding or fact, when the agent plans, then an action that provides it is placed before it. `binding` meets `binding_exists`, `binding_equals` and, for objects in the group, `binding_in_set`. `fact_wildcard("at_target")` meets every `at_target` fact, so Go To is planned in for each interaction. A provision that already holds needs no action.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/requirements-chain-through-provisions.toml`, `addons/GdPlanningAI/rust/src/requirement.rs` (group membership), `test/integration/test_requirements_provisions.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/provisions.toml`, `addons/GdPlanningAI/rust/src/requirement.rs` (group membership), `test/integration/test_requirements_provisions.gd`
 
 ### `plans-verified-forward`
 
 **Scenario:** Given a candidate chain, when the planner replays it from the starting state, then the chain is rejected if any action's preconditions or requirements fail in the state just before it, including a need an earlier step met and a later step undid.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/plans-verified-forward.toml`
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/forward_verification.toml`
 
 ### `custom-preconditions-decide`
 
 **Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected. False prunes the branch. When the plan is verified, the callable is asked again in the state just before the action.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom-preconditions-decide.toml`, `addons/GdPlanningAI/rust/src/planner/expander.rs` (callbacks in flight per candidate)
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom_preconditions.toml`, `addons/GdPlanningAI/rust/tests/planner_integration.rs`
 
 ### `precondition-semantics`
 
-This is tested at the unit level, because the built-in precondition evaluator is an algorithmic kernel.
-
 **Scenario:** Given a built-in precondition on the agent, the world state or a world-object group, when it is evaluated, then it matches the [quick reference](AUTHORING_GUIDE.md#built-in-precondition-reference). Ints and floats compare across types, and floats within a tolerance. A missing property equals `null` and `""`. A group check holds if any object in the group matches.
 
-**Proved by:** `addons/GdPlanningAI/rust/src/plan_types.rs` (one table shared by the planner and the goal pre-filter), `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
+**Proved by:** `addons/GdPlanningAI/rust/tests/builtin_preconditions.rs`, `addons/GdPlanningAI/rust/src/precondition.rs` (operator names)
 
 ## Scheduling
 
@@ -84,13 +80,13 @@ This is tested at the unit level, because the built-in precondition evaluator is
 
 **Scenario:** Given a search, when several branches need the same action simulated from the same state, then its cost and effect callables run once and the answer is shared, including between discovery and verification.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/planner_integration.rs`, `addons/GdPlanningAI/rust/src/planner/engine.rs` (branches sharing a step), `addons/GdPlanningAI/rust/src/effect_ir.rs` (native effect ops), `test/integration/test_effect_ir_zero_fallback.gd` (zero effect callbacks on the large scene)
+**Proved by:** `addons/GdPlanningAI/rust/tests/planner_integration.rs`, `addons/GdPlanningAI/rust/src/effect_ir.rs` (native effect ops), `test/integration/test_effect_ir_zero_fallback.gd` (zero effect callbacks on the large scene)
 
 ### `effect-fallback-budget`
 
 **Scenario:** Given a per-search `max_effect_fallbacks` cap, when a search needs GDScript effect fallbacks, then branches past the cap are dropped with a warning and counted as budget trips, a zero cap drops every fallback branch, and the unset default is 128.
 
-**Proved by:** `test/integration/test_effect_fallback_budget.gd`
+**Proved by:** `test/integration/test_effect_fallback_budget.gd`, `addons/GdPlanningAI/rust/tests/effect_fallback_budget.rs`
 
 ### `planning-strategies`
 
@@ -158,7 +154,7 @@ This is tested at the unit level, because the built-in precondition evaluator is
 
 **Scenario:** Given the default log level (Info), when a plan completes, then one `RESULT` line summarizes it. At Debug the full search tree is recorded for `get_debug_tree`, with the failing need on each rejected node, and a stalled search is noted once per callback.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/debug_tree.rs` (deep chains), `addons/GdPlanningAI/rust/src/logger.rs` (level values), `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
+**Proved by:** `addons/GdPlanningAI/rust/tests/logging_levels.rs`, `addons/GdPlanningAI/rust/src/scheduler.rs` (stall notice), `test/unit/test_log_level_config.gd`
 
 ### `engine-matches-addon`
 

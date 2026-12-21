@@ -20,8 +20,9 @@ repos:
         args: ['--fix=lf']
 
   # Necro gate: house rules plus the rust, rust-style, gdscript,
-  # gdscript-style, godot-arch, python and python-style packs (rustfmt, clippy,
-  # gdformat, gdlint, Godot's analyzer, ruff, ty, style, arch), from the
+  # gdscript-style, godot-arch, python, python-style and behaviors packs
+  # (rustfmt, clippy, gdformat, gdlint, Godot's analyzer, ruff, ty, style, arch,
+  # the behavior catalog), from the
   # project env (`uv run --frozen`). Given the changed files, it runs what
   # concerns them; --fix applies rustfmt, gdformat, ruff format and the GDScript
   # spacing, and fails the commit until the result is re-staged.

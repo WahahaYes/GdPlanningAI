@@ -4,9 +4,9 @@
 
 extends "res://test/shared/scene_smoke_base.gd"
 ## Example scenes as data: one parameterized test runs every case in [constant CASES_PATH]
-## and reports it as [code]<slug>::<scene>.<case>[/code]. End-to-end
+## and reports it as [code]<scene>.<case>[/code]. End-to-end
 ## cases run only when [code]GDPAI_E2E=1[/code] ([code]make test-e2e[/code]). Case format:
-## [code]<scene>.<case>[/code] sections naming the docs/BEHAVIORS.md slug they prove.
+## one [code]<scene>.<case>[/code] section per case.
 ## Settle cases park agents and check nodes/counts; run cases plan at time_scale and
 ## pass once every [code]completes[/code] action finishes, failing at [code]seconds[/code]
 ## (generous budgets cost time only on failure). Observe runs also check
@@ -16,7 +16,7 @@ extends "res://test/shared/scene_smoke_base.gd"
 const CASES_PATH: String = "res://test/scenarios/scenes.cfg"
 ## Parameter name used when the case file cannot be read, so the test still runs and fails
 ## with a clear message instead of silently skipping every case.
-const MISSING_CASES: String = "missing-scenes-cfg::missing-scenes-cfg"
+const MISSING_CASES: String = "missing-scenes-cfg"
 
 
 func after_each() -> void:
@@ -30,16 +30,15 @@ func test_scene_scenario(case_id: String = use_parameters(_case_names())) -> voi
 		fail_test("cannot read any case from %s" % CASES_PATH)
 		return
 	var cases: ConfigFile = _cases()
-	var section: String = case_id.get_slice("::", 1)
-	if not cases.has_section(section):
+	if not cases.has_section(case_id):
 		fail_test("%s: no such case in %s" % [case_id, CASES_PATH])
 		return
-	var scene: Node = (load(cases.get_value(section, "scene")) as PackedScene).instantiate()
-	match cases.get_value(section, "mode"):
+	var scene: Node = (load(cases.get_value(case_id, "scene")) as PackedScene).instantiate()
+	match cases.get_value(case_id, "mode"):
 		"settle":
-			await _check_settled(case_id, cases, section, scene)
+			await _check_settled(case_id, cases, scene)
 		"run":
-			await _check_run(case_id, cases, section, scene)
+			await _check_run(case_id, cases, scene)
 		var mode:
 			fail_test("%s: unknown mode %s" % [case_id, mode])
 
@@ -54,7 +53,7 @@ func _case_names() -> Array:
 	var names: Array = []
 	for section in cases.get_sections():
 		if cases.get_value(section, "e2e", false) == e2e:
-			names.append("%s::%s" % [cases.get_value(section, "slug"), section])
+			names.append(section)
 	return names if not names.is_empty() else [MISSING_CASES]
 
 
@@ -65,30 +64,30 @@ func _cases() -> ConfigFile:
 
 
 ## Parks agents, settles, and checks the scene kept its nodes.
-func _check_settled(case_id: String, cases: ConfigFile, section: String, scene: Node) -> void:
+func _check_settled(case_id: String, cases: ConfigFile, scene: Node) -> void:
 	await _settle_example(scene)
-	for path in cases.get_value(section, "nodes", []):
+	for path in cases.get_value(case_id, "nodes", []):
 		assert_not_null(scene.get_node_or_null(path), "%s: keeps %s" % [case_id, path])
-	var min_counts: Dictionary = cases.get_value(section, "min_counts", {})
+	var min_counts: Dictionary = cases.get_value(case_id, "min_counts", {})
 	for cls in min_counts:
 		var count: int = scene.find_children("*", cls, true, false).size()
 		assert_gte(count, min_counts[cls], "%s: at least %d %s" % [case_id, min_counts[cls], cls])
 
 
 ## Runs the scene with agents planning, then checks what they did.
-func _check_run(case_id: String, cases: ConfigFile, section: String, scene: Node) -> void:
-	var required: Array = cases.get_value(section, "completes", [])
-	var observe: bool = cases.get_value(section, "observe", false)
+func _check_run(case_id: String, cases: ConfigFile, scene: Node) -> void:
+	var required: Array = cases.get_value(case_id, "completes", [])
+	var observe: bool = cases.get_value(case_id, "observe", false)
 	add_child_autofree(scene)
 	await _pump_frames(2)
 	var agents: Array[Node] = scene.find_children("*", "GdPAIAgent", true, false)
 	assert_gt(agents.size(), 0, "%s: scene has agents" % case_id)
 	if agents.is_empty():
 		return
-	if cases.has_section_key(section, "hunger"):
+	if cases.has_section_key(case_id, "hunger"):
 		for agent: GdPAIAgent in agents:
-			agent.blackboard.set_property("hunger", cases.get_value(section, "hunger"))
-	Engine.time_scale = cases.get_value(section, "time_scale", 1.0)
+			agent.blackboard.set_property("hunger", cases.get_value(case_id, "hunger"))
+	Engine.time_scale = cases.get_value(case_id, "time_scale", 1.0)
 	if observe:
 		Engine.max_fps = 60
 
@@ -97,7 +96,7 @@ func _check_run(case_id: String, cases: ConfigFile, section: String, scene: Node
 	var is_done: Callable = func(t: String) -> bool: return completed.has(t)
 	var is_missing: Callable = func(t: String) -> bool: return not completed.has(t)
 	var fires: Dictionary = {}  # CampfireObject -> fuel seen in the second half
-	var seconds: float = cases.get_value(section, "seconds")
+	var seconds: float = cases.get_value(case_id, "seconds")
 	var start: int = Time.get_ticks_msec()
 	var deadline: int = start + int(seconds * 1000.0)
 	while Time.get_ticks_msec() < deadline:
@@ -110,25 +109,25 @@ func _check_run(case_id: String, cases: ConfigFile, section: String, scene: Node
 		if not observe and required.all(is_done):
 			break
 
-	_accept_warnings(case_id, cases.get_value(section, "warnings", []))
+	_accept_warnings(case_id, cases.get_value(case_id, "warnings", []))
 	var missing: Array = required.filter(is_missing)
 	assert_eq(missing, [], "%s: every listed action completes" % case_id)
 	if not observe:
 		return
 	_report(case_id, agents, stats)
-	if cases.has_section_key(section, "max_hunger_below"):
-		var limit: float = cases.get_value(section, "max_hunger_below")
+	if cases.has_section_key(case_id, "max_hunger_below"):
+		var limit: float = cases.get_value(case_id, "max_hunger_below")
 		for agent: GdPAIAgent in agents:
 			assert_lt(
 				stats[agent].max_hunger, limit, "%s: %s never starves" % [case_id, _label(agent)]
 			)
-	if cases.has_section_key(section, "min_finished"):
-		var least: int = cases.get_value(section, "min_finished")
+	if cases.has_section_key(case_id, "min_finished"):
+		var least: int = cases.get_value(case_id, "min_finished")
 		for agent: GdPAIAgent in agents:
 			assert_gte(
 				stats[agent].finished, least, "%s: %s finishes chains" % [case_id, _label(agent)]
 			)
-	if cases.get_value(section, "fires_burn", false):
+	if cases.get_value(case_id, "fires_burn", false):
 		assert_gt(fires.size(), 0, "%s: scene has campfires" % case_id)
 		for fire in fires:
 			assert_true(fires[fire], "%s: %s burns in the second half" % [case_id, _label(fire)])

@@ -1,6 +1,6 @@
 # Planner scenarios
 
-Each `<slug>.toml` holds the cases proving one behavior in [docs/BEHAVIORS.md](../../../../../docs/BEHAVIORS.md). `tests/scenarios.rs` runs every case through `PlannerEngine::new` with a scripted host and reports it as `<slug>::<name>`. Run one file with `cargo test --test scenarios -- <slug>`. Adding a case needs no Rust.
+Each `<subject>.toml` holds the planner cases on one subject (costs, provisions, verification). `tests/scenarios.rs` runs every case through `PlannerEngine::new` with a scripted host and reports it as `<subject>::<name>`. Run one file with `cargo test --test scenarios -- <subject>`. Adding a case needs no Rust.
 
 ```toml
 [[case]]

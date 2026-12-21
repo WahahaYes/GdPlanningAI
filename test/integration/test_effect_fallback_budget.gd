@@ -4,7 +4,8 @@
 
 extends GutTest
 ## Per-scene effect-fallback budget: the agent config default, a custom budget that
-## lets a fallback-only action plan, and a zero cap that drops the branch live.
+## lets a fallback-only action plan, and a zero cap (or a negative one, clamped to zero)
+## that drops the branch live.
 ## Fixture actions live here in test/ so the examples/ effect-spec lint stays green.
 
 var _plan_ready: bool = false
@@ -87,14 +88,15 @@ func _fallback_fixture() -> Array:
 	return [actions, goals]
 
 
-## Marks the expected budget-trip warning as handled; errors still fail the case. GUT
-## counts the addon's warnings (Rust godot_warn!) as engine errors.
-func _accept_warnings() -> void:
+## Marks the [param expected] warnings (the budget trip, and the clamp for a negative
+## budget) as handled; errors still fail the case. GUT counts the addon's warnings (Rust
+## godot_warn!) as engine errors.
+func _accept_warnings(expected: int) -> void:
 	var warnings: Array = []
 	for error in gut.error_tracker.get_errors_for_test():
 		if error.error_type == Logger.ERROR_TYPE_WARNING:
 			warnings.append(error)
-	assert_eq(warnings.size(), 1, "only the expected budget-trip warn fires")
+	assert_eq(warnings.size(), expected, "only the expected warnings fire")
 	for warning in warnings:
 		warning.handled = true
 
@@ -129,17 +131,22 @@ func test_custom_budget_honors_fallback_only_action() -> void:
 	)
 
 
-func test_zero_cap_drops_fallback_branch_live() -> void:
+func test_zero_cap_drops_fallback_branch_live(budget: int = use_parameters([0, -5])) -> void:
 	var scheduler: GdPAIPlanScheduler = _make_scheduler()
 	await get_tree().process_frame
 	var before: Dictionary = scheduler.get_effect_dispatch_stats()
 
 	var parts: Array = _fallback_fixture()
 	var result: Dictionary = await _submit_plan_and_wait(
-		scheduler, _make_blackboard({"has_key": false}), _make_blackboard(), parts[0], parts[1], 0
+		scheduler,
+		_make_blackboard({"has_key": false}),
+		_make_blackboard(),
+		parts[0],
+		parts[1],
+		budget
 	)
 
-	_accept_warnings()
+	_accept_warnings(1 if budget == 0 else 2)
 	assert_false(result["success"], "Zero cap should drop the fallback branch")
 	var after: Dictionary = scheduler.get_effect_dispatch_stats()
 	assert_eq(

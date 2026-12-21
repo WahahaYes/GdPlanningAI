@@ -121,7 +121,7 @@ ______________________________________________________________________
 
 ## 6. Testing
 
-There are two independent suites, plus a smoke test on the oldest supported Godot. Each test proves a behavior listed in [BEHAVIORS.md](BEHAVIORS.md).
+There are two independent suites, plus a smoke test on the oldest supported Godot. [BEHAVIORS.md](BEHAVIORS.md) names the tests that prove each behavior, and nothing in a test refers back to it.
 
 `make test-compat` runs the smoke test on Linux, as the CI compat job does. It installs the Godot named in `compatibility_minimum`, lays out the addon as the release zip does in a throwaway project, and runs `test/compat/smoke.gd`. One agent plans and runs a two-step chain. GUT is not used there, because it needs a newer Godot.
 
@@ -140,9 +140,9 @@ There are two independent suites, plus a smoke test on the oldest supported Godo
 The tests are in `addons/GdPlanningAI/rust/tests/`, with helpers in `common/mod.rs`. Run them with `make test-rust`.
 
 - Tests build engines through `PlannerEngine::new`, as the scheduler does. A responder thread in `common` answers callbacks, so no Godot is needed.
-- Planner cases are data, one `tests/scenarios/<slug>.toml` per behavior in BEHAVIORS.md, run by `tests/scenarios.rs`. `tests/scenarios/README.md` describes the format.
+- Planner cases are data, one `tests/scenarios/<subject>.toml` per subject, run by `tests/scenarios.rs`. `tests/scenarios/README.md` describes the format.
 - The other test files cover what fixtures cannot express, such as time slices, budgets, cancellation, callback counts, logging and the debug tree.
-- A few states that `PlannerEngine::new` cannot reach are tested in `#[cfg(test)]` modules beside the code.
+- Unit tests sit beside the code only for private kernels: the effect, precondition and requirement evaluators, the snapshot diff-back, and the scheduler's helpers, which only Godot can run.
 
 ### Coverage
 

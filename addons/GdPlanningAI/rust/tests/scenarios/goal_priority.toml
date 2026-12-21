@@ -33,3 +33,17 @@ goals = [
   { name = "rested", reward = 1.0, want = [{ agent = "rested", op = "==", value = true }] },
 ]
 expect = { fails = true }
+
+# The high-reward goal already holds, so the engine moves on to a lower goal that needs a plan.
+[[case]]
+name = "satisfied_top_goal_is_skipped"
+agent = { hunger = 80 }
+actions = [
+  { name = "eat", cost = 1.0, effect = { add = { hunger = -60 } } },
+  { name = "rest", cost = 2.0, effect = { set = { rested = true } } },
+]
+goals = [
+  { name = "content", reward = 100.0, want = [{ agent = "hunger", op = "<", value = 90 }] },
+  { name = "rested", reward = 1.0, want = [{ agent = "rested", op = "==", value = true }] },
+]
+expect = { plan = ["rest"], goal = "rested" }

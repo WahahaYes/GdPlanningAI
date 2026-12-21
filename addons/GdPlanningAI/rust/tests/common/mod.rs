@@ -169,3 +169,33 @@ pub fn run_counting_yields(
         }
     }
 }
+
+/// Runs `engine` to completion, answering its requests (from `requests`, the receiver of its
+/// `request_tx`) only once each `plan` call returns, so every request a step can make is in
+/// flight together. Returns the result and the requests each `plan` call left to answer.
+pub fn run_answering_between_steps(
+    engine: &mut PlannerEngine,
+    goals: &[GoalSpec],
+    requests: &mpsc::Receiver<CallbackRequest>,
+    mut answer: impl FnMut(&CallbackRequest) -> CallbackResponse,
+) -> (Option<PlanResult>, Vec<Vec<CallbackRequest>>) {
+    let mut batches = Vec::new();
+    for _ in 0..10_000 {
+        if let PlannerRunResult::Complete(res) = engine.plan(goals) {
+            return (res, batches);
+        }
+        let mut batch = Vec::new();
+        for req in requests.try_iter() {
+            let response = answer(&req);
+            let _ = req.response_tx.send(PlannerCallback {
+                request_id: req.request_id,
+                response,
+            });
+            batch.push(req);
+        }
+        if !batch.is_empty() {
+            batches.push(batch);
+        }
+    }
+    panic!("search did not complete");
+}

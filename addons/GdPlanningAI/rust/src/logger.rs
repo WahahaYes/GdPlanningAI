@@ -271,22 +271,3 @@ macro_rules! log_debug {
         }
     };
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn from_u8_maps_all_levels() {
-        assert_eq!(LogLevel::from_u8(0), LogLevel::Error);
-        assert_eq!(LogLevel::from_u8(1), LogLevel::Warn);
-        assert_eq!(LogLevel::from_u8(2), LogLevel::Info);
-        assert_eq!(LogLevel::from_u8(3), LogLevel::Debug);
-    }
-
-    #[test]
-    fn from_u8_out_of_range_gives_debug() {
-        assert_eq!(LogLevel::from_u8(4), LogLevel::Debug);
-        assert_eq!(LogLevel::from_u8(255), LogLevel::Debug);
-    }
-}

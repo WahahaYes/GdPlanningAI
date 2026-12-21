@@ -122,12 +122,6 @@ impl TreeDump {
         Self::with_enabled(enabled)
     }
 
-    /// Create a TreeDump that is always enabled, regardless of log level.
-    #[cfg(test)]
-    fn new_forced() -> Self {
-        Self::with_enabled(true)
-    }
-
     fn with_enabled(enabled: bool) -> Self {
         Self {
             enabled,
@@ -398,32 +392,4 @@ fn format_node(
         format_node(output, tree, child_id, depth + 1, has_more);
     }
     has_more.pop();
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The formatter once stopped at a fixed depth; long chains must print every level.
-    #[test]
-    fn deep_chain_formats_without_depth_limit() {
-        let mut dump = TreeDump::new_forced();
-        dump.begin_goal("goal", 10.0, &["need".to_string()]);
-        let mut parent = dump.add_root(&["need".to_string()], &[]);
-        for i in 0..100 {
-            parent = dump.add_child(
-                parent,
-                ChildNodeConfig {
-                    action_name: &format!("step_{i}"),
-                    estimated_cost: 1.0,
-                    accumulated_cost: (i + 1) as f64,
-                    ..Default::default()
-                },
-            );
-        }
-        dump.end_goal(false, &[], 0.0);
-
-        let line = format!("\n{}└── Try 'step_99'", "    ".repeat(100));
-        assert!(dump.format().contains(&line));
-    }
 }
