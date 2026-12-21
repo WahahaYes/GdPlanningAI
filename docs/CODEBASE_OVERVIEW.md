@@ -140,7 +140,7 @@ There are two independent suites, plus a smoke test on the oldest supported Godo
 The tests are in `addons/GdPlanningAI/rust/tests/`, with helpers in `common/mod.rs`. Run them with `make test-rust`.
 
 - Tests build engines through `PlannerEngine::new`, as the scheduler does. A responder thread in `common` answers callbacks, so no Godot is needed.
-- Planner cases are data, one `tests/scenarios/<slug>.toml` per behavior in BEHAVIORS.md, run by `tests/scenarios.rs`. `tests/scenarios/README.md` describes the format.
+- Planner cases are data, one `tests/scenarios/<subject>.toml` per subject, run by `tests/scenarios.rs`. `tests/scenarios/README.md` describes the format.
 - The other test files cover what fixtures cannot express, such as time slices, budgets, cancellation, callback counts, logging and the debug tree.
 - A few states that `PlannerEngine::new` cannot reach are tested in `#[cfg(test)]` modules beside the code.
 
