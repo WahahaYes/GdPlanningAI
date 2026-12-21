@@ -36,7 +36,7 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 **Scenario:** Given several goals, when the agent plans, then goals are tried from the highest reward down and the first one with a plan wins.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/goal_priority.toml`, `addons/GdPlanningAI/rust/src/planner/engine.rs` (goal switch with stale nodes queued)
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/goal_priority.toml`
 
 ## Chaining and verification
 
@@ -56,7 +56,7 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 **Scenario:** Given an action with a custom precondition, when the planner considers it, then the callable decides, with the planner's bindings injected. False prunes the branch. When the plan is verified, the callable is asked again in the state just before the action.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom_preconditions.toml`, `addons/GdPlanningAI/rust/src/planner/expander.rs` (callbacks in flight per candidate)
+**Proved by:** `addons/GdPlanningAI/rust/tests/scenarios/custom_preconditions.toml`, `addons/GdPlanningAI/rust/tests/planner_integration.rs`
 
 ### `precondition-semantics`
 
@@ -82,13 +82,13 @@ A bug fix adds a case to the test of the behavior it broke. If no entry fits, ad
 
 **Scenario:** Given a search, when several branches need the same action simulated from the same state, then its cost and effect callables run once and the answer is shared, including between discovery and verification.
 
-**Proved by:** `addons/GdPlanningAI/rust/tests/planner_integration.rs`, `addons/GdPlanningAI/rust/src/planner/engine.rs` (branches sharing a step), `addons/GdPlanningAI/rust/src/effect_ir.rs` (native effect ops), `test/integration/test_effect_ir_zero_fallback.gd` (zero effect callbacks on the large scene)
+**Proved by:** `addons/GdPlanningAI/rust/tests/planner_integration.rs`, `addons/GdPlanningAI/rust/src/effect_ir.rs` (native effect ops), `test/integration/test_effect_ir_zero_fallback.gd` (zero effect callbacks on the large scene)
 
 ### `effect-fallback-budget`
 
 **Scenario:** Given a per-search `max_effect_fallbacks` cap, when a search needs GDScript effect fallbacks, then branches past the cap are dropped with a warning and counted as budget trips, a zero cap drops every fallback branch, and the unset default is 128.
 
-**Proved by:** `test/integration/test_effect_fallback_budget.gd`
+**Proved by:** `test/integration/test_effect_fallback_budget.gd`, `addons/GdPlanningAI/rust/tests/effect_fallback_budget.rs`
 
 ### `planning-strategies`
 
