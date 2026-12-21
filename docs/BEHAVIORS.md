@@ -1,10 +1,8 @@
 # Behaviors
 
-What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and the tests that prove it. Planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/`. Example scenes are cases in `test/scenarios/scenes.cfg`. Every test proves one entry. A unit test that names none must test an algorithmic kernel and say why.
+What GdPlanningAI users rely on, one entry per behavior. Each entry has a slug, a scenario, and a **Proved by:** line naming the tests and fixtures that prove it. The link runs one way, so nothing in a test or fixture refers to this file. Planner cases are fixtures in `addons/GdPlanningAI/rust/tests/scenarios/`, and example scenes are cases in `test/scenarios/scenes.cfg`.
 
-A bug fix adds a case to the test of the behavior it broke. If no entry fits, add the entry first.
-
-`make necro` and the commit hook fail when a listed path is gone, or a test file, fixture or scene case has no entry.
+`make necro` and the commit hook check this file with necro's behaviors pack. They fail when a listed path is gone, when a test file is on no entry, or when a test is defined outside the test files. Unit tests stay beside the code only for the private kernels that `necro.yaml` names.
 
 ## Planning results
 

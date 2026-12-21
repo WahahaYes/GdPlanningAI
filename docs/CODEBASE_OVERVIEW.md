@@ -121,7 +121,7 @@ ______________________________________________________________________
 
 ## 6. Testing
 
-There are two independent suites, plus a smoke test on the oldest supported Godot. Each test proves a behavior listed in [BEHAVIORS.md](BEHAVIORS.md).
+There are two independent suites, plus a smoke test on the oldest supported Godot. [BEHAVIORS.md](BEHAVIORS.md) names the tests that prove each behavior, and nothing in a test refers back to it.
 
 `make test-compat` runs the smoke test on Linux, as the CI compat job does. It installs the Godot named in `compatibility_minimum`, lays out the addon as the release zip does in a throwaway project, and runs `test/compat/smoke.gd`. One agent plans and runs a two-step chain. GUT is not used there, because it needs a newer Godot.
 
