@@ -31,7 +31,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "necronomicon", extras = ["gdscript", "python"], specifier = "==0.6.3" },
+    { name = "necronomicon", extras = ["gdscript", "python"], specifier = "==0.6.4" },
     { name = "prek", specifier = "==0.6.1" },
 ]
 
@@ -79,15 +79,15 @@ wheels = [
 
 [[package]]
 name = "necronomicon"
-version = "0.6.3"
+version = "0.6.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9a/c4/303f4579a211941952b0cccfee2b6a6853746b7d70169f37cf580e8039d5/necronomicon-0.6.3.tar.gz", hash = "sha256:45417396e181a3a583bfccb91252505c29065b5a292d30daf16e590cb3d34e36", size = 129403, upload-time = "2026-12-24T04:03:51.964Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/8e/c668572b452d8b520f08e48daf46d1efa53ba3d195ae756ee3a7fc042302/necronomicon-0.6.4.tar.gz", hash = "sha256:13cd2b112ae1a7e50076e7e55913a8ba821dc5207d628ee54a82fab98b5b7aa4", size = 129993, upload-time = "2026-12-24T14:50:10.179Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3c/63/da26831c5b0804d9eaa2eaf1722e79e003c3e0703afca00160a7203fdee1/necronomicon-0.6.3-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:7873fcb2d87acfe3c0925ba8aee5225f65713d6030b129ec1cec881b2975cc2c", size = 1773114, upload-time = "2026-12-24T04:03:44.723Z" },
-    { url = "https://files.pythonhosted.org/packages/52/4a/7da6c5ba61e10095d96fdc3f999f8ba8d3154db535988288d4335ec2b161/necronomicon-0.6.3-py3-none-macosx_11_0_arm64.whl", hash = "sha256:dc63c5ba2df8713ca7e0f7ddbd5b12fba680b353444027c8b541e207a8b72e4d", size = 1670420, upload-time = "2026-12-24T04:03:46.427Z" },
-    { url = "https://files.pythonhosted.org/packages/a2/6d/e36388ec3bbe97b06967734352c409db51fa38e42128e1f8a792e6177d87/necronomicon-0.6.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:9a817f88dda56340f983639a35516f70772081ce7f3ebc8a158dc4ec1a723bf7", size = 1732477, upload-time = "2026-12-24T04:03:47.688Z" },
-    { url = "https://files.pythonhosted.org/packages/b0/07/d59b6410efba903bff99931ce12b0932012a261f470c973524862b49c246/necronomicon-0.6.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c7d55b9ee2e15210f66c6beecf31993fe387692530ff3b5e417f02f83c496ab7", size = 1857683, upload-time = "2026-12-24T04:03:49.02Z" },
-    { url = "https://files.pythonhosted.org/packages/4c/8f/90d05a24a0d719eb9aac344e3be91ddd1dfe029ad6d97b4d041e640a5fe2/necronomicon-0.6.3-py3-none-win_amd64.whl", hash = "sha256:db45389abfa3fa8abf0b0278f367a5c2176828c2769936b0fcd519e6f8c9b1f9", size = 1770275, upload-time = "2026-12-24T04:03:50.381Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/f0/ef8ed982ddfd5c75ed1738d9e77b3a6e0d81611b3da69a69b95608cfa620/necronomicon-0.6.4-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:2356ce1287bf892e467144af7dd10a9b709183d28abd3e1530f8f03c5442688c", size = 1773064, upload-time = "2026-12-24T14:50:02.051Z" },
+    { url = "https://files.pythonhosted.org/packages/82/06/c31b6d6358fa6fbb68c0a458fa68c32eddab6fb044966dd87ab5a573e87a/necronomicon-0.6.4-py3-none-macosx_11_0_arm64.whl", hash = "sha256:6badc04eeb1589a8303cc1c0e3df52874e37a24bbc8d1662f0724dcfac239326", size = 1669934, upload-time = "2026-12-24T14:50:03.705Z" },
+    { url = "https://files.pythonhosted.org/packages/46/cf/69efcceab938444c3bac8ce5f4c47758defdc9bc8afb21a6b70f8c79e71d/necronomicon-0.6.4-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51b5471a186f6927e7cd53ed19a7409e2229fb7a291322503f36d6db84abb595", size = 1732525, upload-time = "2026-12-24T14:50:05.709Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/0a/c131d43c7d72c7b3cf5838a4d27180ff88fa499025d0e11ea1aebbf4747f/necronomicon-0.6.4-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e3319cf3ff024ad8dcaf05147f66b8ebf64fa2e15c50a4421c0088739a11af47", size = 1858874, upload-time = "2026-12-24T14:50:07.035Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/3b/afb20381e0bb005ea9de77aeb70a0f73b4776f1f8ffd2f0da4419c0c9933/necronomicon-0.6.4-py3-none-win_amd64.whl", hash = "sha256:4fc99a88a732477b0a51e3b2c6c1e36a2ec7d52dd60161d03ac316cbd9cdaa39", size = 1767919, upload-time = "2026-12-24T14:50:08.797Z" },
 ]
 
 [package.optional-dependencies]
