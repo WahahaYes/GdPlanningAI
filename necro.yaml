@@ -3,15 +3,17 @@
 # style, gdtoolkit, ruff and ty for scripts/, and the behavior catalog's link
 # to the tests; the rules below are this repo's own.
 version: 0
+params:
+  # The test files, for both behaviors rules: Rust suites and planner
+  # fixtures, GUT tests, example-scene cases. The runners execute fixtures the
+  # catalog lists; mod.rs is a helper.
+  tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
 include: [necro:rust, necro:rust-style, necro:gdscript, necro:gdscript-style, necro:godot-arch, necro:python, necro:python-style, necro:behaviors]
 disable: [gdscript/tilemap-legacy]
 override:
-  # The test files, the same list on both rules: Rust suites and planner
-  # fixtures, GUT tests, example-scene cases. The runners execute fixtures the
-  # catalog lists; mod.rs is a helper.
   behaviors/unlisted-test:
     params:
-      tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
+      tests: '{tests}'
   # The scene runner defines a GUT test. The sources listed keep unit tests of
   # private kernels: the effect, precondition and requirement evaluators, the
   # snapshot diff-back, and the scheduler's helpers, which only Godot can run.
@@ -19,7 +21,7 @@ override:
     exclude:
       glob: ['test/integration/test_scene_scenarios.gd', 'addons/GdPlanningAI/rust/src/{effect_ir,precondition,requirement,snapshot,scheduler}.rs']
     params:
-      tests: ['addons/GdPlanningAI/rust/tests/**/*.rs', 'addons/GdPlanningAI/rust/tests/scenarios/*.toml', 'test/**/test_*.gd', 'test/scenarios/scenes.cfg', '!addons/GdPlanningAI/rust/tests/scenarios.rs', '!addons/GdPlanningAI/rust/tests/common/mod.rs', '!test/integration/test_scene_scenarios.gd']
+      tests: '{tests}'
 rules:
   effect-spec:
     command: uv run scripts/check_effect_spec.py
