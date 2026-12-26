@@ -22,7 +22,8 @@ release="${version}-stable"
 base="https://github.com/godotengine/godot-builds/releases/download/${release}"
 case "$(uname -s)" in
 Linux) asset="Godot_v${release}_linux.x86_64.zip" exe="Godot_v${release}_linux.x86_64" ;;
-Darwin) asset="Godot_v${release}_macos.universal.zip" exe="Godot.app/Contents/MacOS/Godot" ;;
+# One build per architecture since 4.8 (uname -m: arm64 or x86_64); older releases had a universal one.
+Darwin) asset="Godot_v${release}_macos.$(uname -m).zip" exe="Godot.app/Contents/MacOS/Godot" ;;
 *) asset="Godot_v${release}_win64.exe.zip" exe="Godot_v${release}_win64_console.exe" ;;
 esac
 
