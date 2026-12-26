@@ -16,11 +16,14 @@ dir=${1:-${RUNNER_TEMP:-$PWD/.godot-bin}/godot}
 mkdir -p "$dir"
 dir=$(cd "$dir" && pwd)
 
+# The SDK version in global.json always has a patch number; the first release of a minor has none.
+[[ $version =~ ^([0-9]+\.[0-9]+)\.0$ ]] && version=${BASH_REMATCH[1]}
 release="${version}-stable"
 base="https://github.com/godotengine/godot-builds/releases/download/${release}"
 case "$(uname -s)" in
 Linux) asset="Godot_v${release}_linux.x86_64.zip" exe="Godot_v${release}_linux.x86_64" ;;
-Darwin) asset="Godot_v${release}_macos.universal.zip" exe="Godot.app/Contents/MacOS/Godot" ;;
+# One build per architecture since 4.8 (uname -m: arm64 or x86_64); older releases had a universal one.
+Darwin) asset="Godot_v${release}_macos.$(uname -m).zip" exe="Godot.app/Contents/MacOS/Godot" ;;
 *) asset="Godot_v${release}_win64.exe.zip" exe="Godot_v${release}_win64_console.exe" ;;
 esac
 

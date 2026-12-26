@@ -90,7 +90,7 @@ Install the addon in one of these ways, then enable it under **Project > Project
 
 ## Examples
 
-Each [release](https://github.com/WahahaYes/GdPlanningAI/releases) attaches `GdPlanningAI-examples-X.Y.Z.zip`, a project with the examples and the built addon. Unzip it, open it in Godot 4.7 and let the first import finish. A clone has the examples but not the library, so build it first (see Installation). Open a scene in `examples/` and press **Run Current Scene** (F6). [examples/README.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/examples/README.md) says what each shows and which scripts to read.
+Each [release](https://github.com/WahahaYes/GdPlanningAI/releases) attaches `GdPlanningAI-examples-X.Y.Z.zip`, a project with the examples and the built addon. Unzip it, open it in Godot 4.8 and let the first import finish. A clone has the examples but not the library, so build it first (see Installation). Open a scene in `examples/` and press **Run Current Scene** (F6). [examples/README.md](https://github.com/WahahaYes/GdPlanningAI/blob/main/examples/README.md) says what each shows and which scripts to read.
 
 - **`hunger_basic_2d`** has one NPC that wanders, then shakes a tree and eats when hungry. Start here.
 - **`hunger_multi_agent_2d`** has several NPCs sharing trees. **`hunger_stress_test_2d`** runs a crowd of configurable size to test performance.
