@@ -16,6 +16,8 @@ dir=${1:-${RUNNER_TEMP:-$PWD/.godot-bin}/godot}
 mkdir -p "$dir"
 dir=$(cd "$dir" && pwd)
 
+# The SDK version in global.json always has a patch number; the first release of a minor has none.
+[[ $version =~ ^([0-9]+\.[0-9]+)\.0$ ]] && version=${BASH_REMATCH[1]}
 release="${version}-stable"
 base="https://github.com/godotengine/godot-builds/releases/download/${release}"
 case "$(uname -s)" in
