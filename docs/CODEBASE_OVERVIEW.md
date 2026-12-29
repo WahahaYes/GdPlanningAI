@@ -21,7 +21,7 @@ ______________________________________________________________________
 Other files at the root:
 
 - `Makefile` runs builds, tests and checks ([section 5](#5-build-system)).
-- `project.godot` is the dev project, on the pinned Godot 4.7. The addon itself supports 4.2 ([section 2.1](#21-godot-version-floor)).
+- `project.godot` is the dev project, on the pinned Godot 4.8. The addon itself supports 4.2 ([section 2.1](#21-godot-version-floor)).
 - `addons.jsonc` lists third-party addons, `gut` v9.6.0 and `GdTimeMachine` on `main`.
 - `.pre-commit-config.yaml` configures the commit hooks, run with prek.
 
@@ -58,13 +58,13 @@ addons/GdPlanningAI/
 
 The addon supports Godot 4.2 and newer. `rust/Cargo.toml` builds against the `api-4-2` feature, and the `.gdextension` sets `compatibility_minimum = "4.2"`. `make test-compat` and the CI `compat` job run `test/compat/smoke.gd` on Godot 4.2, which exercises the shipped library and the GDScript it calls.
 
-The rest of the repository needs a newer Godot. `global.json` pins the development engine, 4.7.2.
+The rest of the repository needs a newer Godot. `global.json` pins the development engine, 4.8.
 
-- `project.godot` uses 4.7 features and 4.4+ UID paths.
+- `project.godot` uses 4.8 features and 4.4+ UID paths.
 - GUT and GdTimeMachine need a newer editor.
 - The 2D example prefabs use `TileMapLayer` (4.3+) in format-4 scenes (4.4+).
 
-These are for development only. The addon and `script_templates/` keep to the 4.2 API. The `godot` CI matrix runs 4.7 on Linux, Windows and macOS, and the `compat` job covers 4.2.
+These are for development only. The addon and `script_templates/` keep to the 4.2 API. The `godot` CI matrix runs 4.8 on Linux, Windows and macOS, and the `compat` job covers 4.2.
 
 ______________________________________________________________________
 

@@ -6,6 +6,7 @@
 
 ### For contributors
 
+- **The repository's project moves to Godot 4.8.** Development, CI and the examples download use 4.8. The addon still supports 4.2 and newer. The exit crash after a project's first headless import, listed under 1.0.0's known issues, also happens on 4.8.
 - **necro 0.6.0 runs Godot's own analyzer.** `make necro` and the commit hook now report scripts Godot can't load and the warnings `project.godot` turns on, so they need the pinned Godot on `PATH` (or `$GODOT`), the built library and the addons (`make addons-install`). CI's precommit job builds a debug library for it.
 - **necro 0.6.1 checks the behavior catalog.** Its behaviors pack replaces `scripts/check_behaviors.py`. `docs/BEHAVIORS.md` names the tests that prove each entry, and tests, fixtures and scene cases no longer name entries, so planner fixtures are named for their subject.
 - **`scripts/` is checked by necro's Python packs.** Ruff, ty type checking, annotations, docstrings, pathlib and a complexity limit replace the ruff hooks; ruff and ty come pinned with necronomicon.

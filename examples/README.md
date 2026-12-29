@@ -5,7 +5,7 @@ This page covers the seven demo scenes. It says how to run them, which order to 
 ## Running
 
 1. From a clone, build the Rust library for your platform once with `make -C addons/GdPlanningAI/rust build-release`. The examples zip on each release already has it.
-1. Open this project in Godot 4.7, the version pinned in `global.json`. The examples use `TileMapLayer`, which needs Godot 4.3 or newer, so they need more than the addon's 4.2 floor.
+1. Open this project in Godot 4.8, the version pinned in `global.json`. The examples use `TileMapLayer`, which needs Godot 4.3 or newer, so they need more than the addon's 4.2 floor.
 1. Enable the addon under **Project > Project Settings > Plugins > GdPlanningAI**.
 1. Open any `.tscn` at the top of `examples/` and press **Run Current Scene** (F6). The project has no main scene, so F5 does nothing.
 
